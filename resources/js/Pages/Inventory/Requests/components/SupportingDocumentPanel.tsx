@@ -2,6 +2,7 @@ import { formatTimestamp } from '@/utils/displayFormat';
 import { Button } from '@/Components/ui/button';
 import { useState } from 'react';
 import { useForm } from '@inertiajs/react';
+import { AlertCircle, CheckCircle2, Clock3, Download, ExternalLink, FileCheck2 } from 'lucide-react';
 import useAuthorization from '@/Hooks/useAuthorization';
 import { SupplyRequest } from '../types';
 
@@ -14,20 +15,72 @@ export default function SupportingDocumentPanel({ request, review = false }: {
     const form = useForm({ decision: 'verified', remarks: '' });
     if (!request.requires_supporting_document) return null;
 
-    return <section className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-700 bg-white dark:bg-slate-900/60" aria-label="Supporting Document">
-        <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-slate-900 dark:text-slate-100">Supporting Document Verification</h3>
-            <span className="text-sm font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-900 dark:bg-red-950/60 dark:text-red-300">
-                Official Document
-            </span>
+    const isForCorrection = request.status === 'For Correction';
+    const isVerified = Boolean(request.document_verified_at) && !isForCorrection;
+
+    const tone = isForCorrection
+        ? {
+            container: 'border-rose-200 border-l-rose-600 bg-rose-50/75 dark:border-rose-900/60 dark:border-l-rose-500 dark:bg-rose-950/30',
+            iconWrap: 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300',
+            badge: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/70 dark:text-rose-200 dark:border-rose-800/70',
+            meta: 'text-rose-900 dark:text-rose-200',
+            remarks: 'border-rose-200/80 bg-white text-rose-950 dark:border-rose-900/60 dark:bg-slate-900 dark:text-rose-200',
+            label: 'Returned for Correction',
+            Icon: AlertCircle,
+        }
+        : isVerified
+            ? {
+                container: 'border-emerald-200 border-l-emerald-600 bg-emerald-50/75 dark:border-emerald-900/60 dark:border-l-emerald-500 dark:bg-emerald-950/30',
+                iconWrap: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300',
+                badge: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-800/70',
+                meta: 'text-emerald-900 dark:text-emerald-200',
+                remarks: 'border-emerald-200/80 bg-white text-slate-800 dark:border-emerald-900/60 dark:bg-slate-900 dark:text-slate-200',
+                label: 'Verified',
+                Icon: CheckCircle2,
+            }
+            : {
+                container: 'border-amber-200 border-l-amber-500 bg-amber-50/75 dark:border-amber-900/60 dark:border-l-amber-400 dark:bg-amber-950/30',
+                iconWrap: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300',
+                badge: 'bg-amber-100 text-amber-900 border-amber-200 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800/70',
+                meta: 'text-amber-900 dark:text-amber-200',
+                remarks: 'border-amber-200/80 bg-white text-slate-800 dark:border-amber-900/60 dark:bg-slate-900 dark:text-slate-200',
+                label: 'Pending Verification',
+                Icon: Clock3,
+            };
+
+    const StatusIcon = tone.Icon;
+
+    return <section className={`space-y-3 rounded-xl border border-l-4 p-4 shadow-sm ${tone.container}`} aria-label="Supporting Document">
+        <div className="flex flex-wrap items-start justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+                <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone.iconWrap}`}>
+                    <FileCheck2 size={17} aria-hidden="true" />
+                </span>
+                <div>
+                    <h3 className="font-semibold text-slate-900 dark:text-slate-100">Supporting Document Verification</h3>
+                    <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">{request.supporting_document_type} · {request.supporting_document_name}</p>
+                </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${tone.badge}`}>
+                    <StatusIcon size={13} aria-hidden="true" />
+                    {tone.label}
+                </span>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-900 dark:bg-red-950/60 dark:text-red-300">
+                    Official Document
+                </span>
+            </div>
         </div>
-        <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">{request.supporting_document_type} · {request.supporting_document_name}</p>
-        <div className="flex flex-wrap gap-4 text-sm font-semibold text-red-900 dark:text-red-300">
-            <a href={route('inventory.requests.document', { supplyRequest: request.id, inline: 1 })} target="_blank" rel="noopener noreferrer" className="hover:underline">Preview document</a>
-            <a href={route('inventory.requests.document', request.id)} className="hover:underline">Download document</a>
+        <div className="flex flex-wrap gap-3 text-sm font-semibold text-red-900 dark:text-red-300">
+            <a href={route('inventory.requests.document', { supplyRequest: request.id, inline: 1 })} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-md bg-white/90 px-2.5 py-1 border border-red-200/80 hover:bg-red-50 dark:bg-slate-900/80 dark:border-red-900/50 dark:hover:bg-red-950/40">
+                <ExternalLink size={14} aria-hidden="true" />Preview document
+            </a>
+            <a href={route('inventory.requests.document', request.id)} className="inline-flex items-center gap-1.5 rounded-md bg-white/90 px-2.5 py-1 border border-red-200/80 hover:bg-red-50 dark:bg-slate-900/80 dark:border-red-900/50 dark:hover:bg-red-950/40">
+                <Download size={14} aria-hidden="true" />Download document
+            </a>
         </div>
-        {request.document_verified_at && <p className="text-sm text-slate-500 dark:text-slate-300">{request.status === 'For Correction' ? 'Returned for correction' : 'Document reviewed'} by {request.document_verifier?.name || 'SPMO personnel'} · {formatTimestamp(request.document_verified_at)}</p>}
-        {request.document_verification_remarks && <p className="text-sm whitespace-pre-wrap text-slate-600 dark:text-slate-400">{request.document_verification_remarks}</p>}
+        {request.document_verified_at && <p className={`text-sm font-medium ${tone.meta}`}>{isForCorrection ? 'Returned for correction' : 'Document verified'} by {request.document_verifier?.name || 'SPMO personnel'} · {formatTimestamp(request.document_verified_at)}</p>}
+        {request.document_verification_remarks && <p className={`rounded-lg border p-2.5 text-sm whitespace-pre-wrap ${tone.remarks}`}>{request.document_verification_remarks}</p>}
         {review && request.status === 'Pending Verification' && can('inventory.requests.verify-document') && <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
             <p className="text-sm text-slate-500 dark:text-slate-300">Review the document's authenticity, signatures, and completeness before approving.</p>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Verification decision

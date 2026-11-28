@@ -4,11 +4,11 @@ import { Button } from '@/Components/ui/button';
 import React, { useMemo } from 'react';
 import DashboardContent from '@/Layouts/DashboardContent';
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowRight, CheckCircle2, ChevronRight, ClipboardList, Clock3, Eye, FileText, PackageCheck, Pencil, Plus, Search, X } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, ChevronRight, ClipboardList, Clock3, Eye, FileCheck2, FileText, PackageCheck, Pencil, Plus, Search, X } from 'lucide-react';
 import useAuthorization from '@/Hooks/useAuthorization';
 import SortableTableHeader from '@/Components/ui/sortable-table-header';
 import { formatDisplayDate } from '@/utils/dateUtils';
-import { panel, secondaryButton } from '../../Coordinator/inventory';
+import { panel } from '../../Coordinator/inventory';
 import { SupplyRequest } from '../types';
 import { RequestStatusBadge } from './RequestStatusBadge';
 import StatusBadge from '@/Components/ui/status-badge';
@@ -87,11 +87,43 @@ export default function CoordinatorRequestsWorkspace(props: Props) {
         { label: 'Pre-Requested', count: props.counts.pre_requested ?? 0, status: 'Pre-Requested', icon: Clock3, color: 'bg-amber-100/70 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300', hint: 'Awaiting central replenishment' },
         { label: 'Stock Restocked', count: props.counts.stock_restocked ?? 0, status: 'Stock Restocked', icon: CheckCircle2, color: 'bg-emerald-100/70 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300', hint: 'Restocked at SPMO' },
     ];
+    const supportingDocBadge = (request: SupplyRequest) => {
+        if (!request.requires_supporting_document) return null;
+        const isForCorrection = request.status === 'For Correction';
+        const isVerified = Boolean(request.document_verified_at) && !isForCorrection;
+        const styles = isForCorrection
+            ? 'border-rose-200 border-l-rose-600 bg-rose-50/90 text-rose-900 dark:border-rose-900/60 dark:border-l-rose-500 dark:bg-rose-950/40 dark:text-rose-200'
+            : isVerified
+                ? 'border-emerald-200 border-l-emerald-600 bg-emerald-50/90 text-emerald-900 dark:border-emerald-900/60 dark:border-l-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-200'
+                : 'border-amber-200 border-l-amber-500 bg-amber-50/90 text-amber-900 dark:border-amber-900/60 dark:border-l-amber-400 dark:bg-amber-950/40 dark:text-amber-200';
+        const label = isForCorrection
+            ? 'Doc: Needs Correction'
+            : isVerified
+                ? 'Doc Verified'
+                : 'Doc Pending Verification';
+        const Icon = isForCorrection ? AlertCircle : isVerified ? FileCheck2 : Clock3;
+
+        return (
+            <div className={`inline-flex flex-col gap-0.5 rounded-lg border border-l-4 px-2.5 py-1.5 text-xs ${styles}`}>
+                <span className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap">
+                    <Icon size={13} aria-hidden="true" className="shrink-0" />
+                    {label}
+                </span>
+                {request.supporting_document_type && (
+                    <span className="truncate max-w-[14rem] opacity-85">
+                        {request.supporting_document_type}
+                    </span>
+                )}
+            </div>
+        );
+    };
+
     const status = (request: SupplyRequest) => (
         <div className="space-y-2">
             <RequestStatusBadge status={request.status} />
+            {supportingDocBadge(request)}
             {adjusted(request) && <p className="text-sm font-medium text-amber-700 dark:text-amber-300">Quantities adjusted · see details</p>}
-            {request.document_verification_remarks && <p className="text-sm text-rose-700 dark:text-rose-300">{request.document_verification_remarks}</p>}
+            {request.document_verification_remarks && <p className="text-sm font-medium text-rose-700 dark:text-rose-300">{request.document_verification_remarks}</p>}
             {request.review_remarks && <p className="line-clamp-2 max-w-xs text-sm leading-relaxed text-slate-500 dark:text-slate-400">{request.review_remarks}</p>}
         </div>
     );
@@ -105,8 +137,8 @@ export default function CoordinatorRequestsWorkspace(props: Props) {
     );
 
     const actions = (request: SupplyRequest) => (
-        <div className="inline-flex items-center justify-end gap-2 shrink-0">
-            <Button variant="secondary" type="button" aria-label={`View details for ${reference(request)}`} onClick={() => props.onDetails(request)} className={`${secondaryButton} min-h-[2.25rem] h-[2.25rem] gap-1.5 inline-flex items-center justify-center `}>
+        <div className="inline-flex flex-wrap items-center justify-end gap-2 shrink-0">
+            <Button variant="secondary" type="button" size="sm" aria-label={`View details for ${reference(request)}`} onClick={() => props.onDetails(request)} className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
                 <Eye size={14} />Details
             </Button>
             {request.status === 'Stock Restocked' && can('inventory.requests.update') && (
@@ -114,23 +146,23 @@ export default function CoordinatorRequestsWorkspace(props: Props) {
                     type="button"
                     aria-label={`Proceed with requisition for ${reference(request)}`}
                     onClick={() => props.onEdit(request)}
-                    size="sm" className="inline-flex items-center justify-center gap-1.5"
+                    size="sm" className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                     <CheckCircle2 size={14} />Proceed to Requisition
                 </Button>
             )}
             {['Pending', 'Pending Verification', 'For Correction', 'Pre-Requested'].includes(request.status) && can('inventory.requests.update') && (
-                <Button variant="secondary" type="button" aria-label={`Edit ${reference(request)}`} onClick={() => props.onEdit(request)} size="sm" className="inline-flex items-center justify-center gap-1.5">
+                <Button variant="secondary" type="button" aria-label={`Edit ${reference(request)}`} onClick={() => props.onEdit(request)} size="sm" className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
                     <Pencil size={14} />Edit
                 </Button>
             )}
             {['Approved', 'Issued', 'Ready for Pickup', 'Released'].includes(request.status) && (
-                <Button variant="secondary" type="button" aria-label={`View RIS for ${reference(request)}`} onClick={() => props.onRis(request)} className={`${secondaryButton} min-h-[2.25rem] h-[2.25rem] gap-1.5 inline-flex items-center justify-center `}>
+                <Button variant="secondary" type="button" size="sm" aria-label={`View RIS for ${reference(request)}`} onClick={() => props.onRis(request)} className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
                     <FileText size={14} />RIS Form
                 </Button>
             )}
             {['Pending', 'Approved', 'Pending Verification', 'For Correction', 'Under Review', 'Ready for Pickup', 'Pre-Requested', 'Stock Restocked'].includes(request.status) && can('inventory.requests.cancel') && (
-                <Button variant="secondary" type="button" aria-label={`Cancel request ${reference(request)}`} disabled={props.busy === request.id} onClick={() => props.onCancel(request)} size="sm" className="inline-flex items-center justify-center gap-1.5">
+                <Button variant="secondary" type="button" aria-label={`Cancel request ${reference(request)}`} disabled={props.busy === request.id} onClick={() => props.onCancel(request)} size="sm" className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
                     <X size={14} />Cancel
                 </Button>
             )}
@@ -177,8 +209,20 @@ export default function CoordinatorRequestsWorkspace(props: Props) {
                 </section>
                 <div className="flex flex-col gap-3 rounded-xl border border-red-100 bg-red-50/60 px-4 py-3.5 text-sm text-red-950 sm:flex-row sm:items-center sm:justify-between dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-200">
                     <p className="leading-relaxed">Approved supplies enter your {supplyOwner} inventory when the Supply Office releases them.</p>
-                    <div className="flex shrink-0 items-center gap-2 text-sm font-semibold">
-                        <span>Submit request</span><ArrowRight size={13} className="opacity-50" /><span>Staff review</span><ArrowRight size={13} className="opacity-50" /><span>Release</span>
+                    <div className="flex flex-wrap shrink-0 items-center gap-2 text-sm font-semibold">
+                        <span>Submit request</span>
+                        <ArrowRight size={13} className="opacity-50" />
+                        {isAuthorizedPersonnel && (
+                            <>
+                                <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-red-900 dark:bg-red-900/50 dark:text-red-200">
+                                    <FileCheck2 size={13} aria-hidden="true" />Document verification
+                                </span>
+                                <ArrowRight size={13} className="opacity-50" />
+                            </>
+                        )}
+                        <span>Staff review</span>
+                        <ArrowRight size={13} className="opacity-50" />
+                        <span>Release</span>
                     </div>
                 </div>
                 <section data-tour="coordinator-request-workspace" className={`${panel} overflow-hidden`} aria-label="My supply requisitions">
