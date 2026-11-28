@@ -61,7 +61,7 @@ export function RequestDetailsModal({
                             Edit request
                         </Button>
                     )}
-                    {!readOnly && onCancel && can('inventory.requests.cancel') && ['Pending', 'Approved', 'Pending Verification', 'For Correction', 'Under Review', 'Ready for Pickup'].includes(request.status) && (
+                    {!readOnly && onCancel && can('inventory.requests.cancel') && ['Pending', 'Approved', 'Pending Verification', 'For Correction', 'Under Review', 'Ready for Pickup', 'Pre-Requested', 'Stock Restocked'].includes(request.status) && (
                         <Button variant="danger" type="button" loading={busy} onClick={() => onCancel(request)}>
                             {busy ? 'Cancelling…' : 'Cancel request'}
                         </Button>

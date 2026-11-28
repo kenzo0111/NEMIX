@@ -20,7 +20,7 @@ import { RequestDetailsModal } from './components/RequestDetailsModal';
 import { RequestFormModal } from './components/RequestFormModal';
 import { RequestStatusBadge } from './components/RequestStatusBadge';
 import { DivisionGroup, RequestItem, SupplyRequest } from './types';
-import { Plus, Search, FileText } from 'lucide-react';
+import { Plus, Search, FileText, X } from 'lucide-react';
 import useAuthorization from '@/Hooks/useAuthorization';
 import useStockRefresh from '@/Hooks/useStockRefresh';
 import CoordinatorRequestsWorkspace from './components/CoordinatorRequestsWorkspace';
@@ -737,6 +737,19 @@ export default function MyRequests({
                                                             >
                                                                 Details
                                                             </Button>
+                                                            {!readOnly && can('inventory.requests.cancel') && ['Pending', 'Approved', 'Pending Verification', 'For Correction', 'Under Review', 'Ready for Pickup', 'Pre-Requested', 'Stock Restocked'].includes(request.status) && (
+                                                                <Button
+                                                                    variant="secondary"
+                                                                    type="button"
+                                                                    aria-label={`Cancel request ${request.ris_number || `#${request.id}`}`}
+                                                                    disabled={busy === request.id}
+                                                                    onClick={() => cancel(request)}
+                                                                    size="sm"
+                                                                    className="inline-flex items-center justify-center gap-1.5"
+                                                                >
+                                                                    <X size={14} />Cancel
+                                                                </Button>
+                                                            )}
                                                         </div>
                                                     </td>
                                                 </tr>

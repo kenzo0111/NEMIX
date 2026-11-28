@@ -129,7 +129,7 @@ export default function CoordinatorRequestsWorkspace(props: Props) {
                     <FileText size={14} />RIS Form
                 </Button>
             )}
-            {['Pending', 'Pending Verification', 'For Correction', 'Pre-Requested', 'Stock Restocked'].includes(request.status) && can('inventory.requests.delete') && (
+            {['Pending', 'Approved', 'Pending Verification', 'For Correction', 'Under Review', 'Ready for Pickup', 'Pre-Requested', 'Stock Restocked'].includes(request.status) && can('inventory.requests.cancel') && (
                 <Button variant="secondary" type="button" aria-label={`Cancel request ${reference(request)}`} disabled={props.busy === request.id} onClick={() => props.onCancel(request)} size="sm" className="inline-flex items-center justify-center gap-1.5">
                     <X size={14} />Cancel
                 </Button>
