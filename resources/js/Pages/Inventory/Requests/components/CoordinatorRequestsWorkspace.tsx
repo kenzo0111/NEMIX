@@ -87,41 +87,40 @@ export default function CoordinatorRequestsWorkspace(props: Props) {
         { label: 'Pre-Requested', count: props.counts.pre_requested ?? 0, status: 'Pre-Requested', icon: Clock3, color: 'bg-amber-100/70 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300', hint: 'Awaiting central replenishment' },
         { label: 'Stock Restocked', count: props.counts.stock_restocked ?? 0, status: 'Stock Restocked', icon: CheckCircle2, color: 'bg-emerald-100/70 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300', hint: 'Restocked at SPMO' },
     ];
-    const supportingDocBadge = (request: SupplyRequest) => {
+    const supportingDocIndicator = (request: SupplyRequest) => {
         if (!request.requires_supporting_document) return null;
         const isForCorrection = request.status === 'For Correction';
         const isVerified = Boolean(request.document_verified_at) && !isForCorrection;
-        const styles = isForCorrection
-            ? 'border-rose-200 border-l-rose-600 bg-rose-50/90 text-rose-900 dark:border-rose-900/60 dark:border-l-rose-500 dark:bg-rose-950/40 dark:text-rose-200'
+        if (!isVerified && !isForCorrection && ['Cancelled', 'Rejected'].includes(request.status)) {
+            return null;
+        }
+        const tone = isForCorrection
+            ? 'text-rose-700 dark:text-rose-300 font-semibold'
             : isVerified
-                ? 'border-emerald-200 border-l-emerald-600 bg-emerald-50/90 text-emerald-900 dark:border-emerald-900/60 dark:border-l-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-200'
-                : 'border-amber-200 border-l-amber-500 bg-amber-50/90 text-amber-900 dark:border-amber-900/60 dark:border-l-amber-400 dark:bg-amber-950/40 dark:text-amber-200';
+                ? 'text-emerald-700 dark:text-emerald-400 font-medium'
+                : 'text-amber-700 dark:text-amber-300 font-medium';
         const label = isForCorrection
-            ? 'Doc: Needs Correction'
+            ? 'Doc needs correction'
             : isVerified
-                ? 'Doc Verified'
-                : 'Doc Pending Verification';
+                ? 'Doc verified'
+                : 'Doc pending verification';
         const Icon = isForCorrection ? AlertCircle : isVerified ? FileCheck2 : Clock3;
 
         return (
-            <div className={`inline-flex flex-col gap-0.5 rounded-lg border border-l-4 px-2.5 py-1.5 text-xs ${styles}`}>
-                <span className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap">
-                    <Icon size={13} aria-hidden="true" className="shrink-0" />
+            <p className={`inline-flex items-center gap-1.5 text-xs leading-snug ${tone}`}>
+                <Icon size={13} aria-hidden="true" className="shrink-0" />
+                <span className="truncate max-w-[14rem]">
                     {label}
+                    {request.supporting_document_type ? ` · ${request.supporting_document_type}` : ''}
                 </span>
-                {request.supporting_document_type && (
-                    <span className="truncate max-w-[14rem] opacity-85">
-                        {request.supporting_document_type}
-                    </span>
-                )}
-            </div>
+            </p>
         );
     };
 
     const status = (request: SupplyRequest) => (
-        <div className="space-y-2">
+        <div className="flex flex-col items-start gap-1.5">
             <RequestStatusBadge status={request.status} />
-            {supportingDocBadge(request)}
+            {supportingDocIndicator(request)}
             {adjusted(request) && <p className="text-sm font-medium text-amber-700 dark:text-amber-300">Quantities adjusted · see details</p>}
             {request.document_verification_remarks && <p className="text-sm font-medium text-rose-700 dark:text-rose-300">{request.document_verification_remarks}</p>}
             {request.review_remarks && <p className="line-clamp-2 max-w-xs text-sm leading-relaxed text-slate-500 dark:text-slate-400">{request.review_remarks}</p>}
