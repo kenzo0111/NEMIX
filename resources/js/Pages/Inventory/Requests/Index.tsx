@@ -825,6 +825,7 @@ export default function MyRequests({
                 defaultApprovedByDesignation={defaultApprovedByDesignation}
                 defaultIssuedBy={defaultIssuedBy}
                 defaultIssuedByDesignation={defaultIssuedByDesignation}
+                printDefaults={pageProps.systemSettings?.print_defaults}
             />
             <ConfirmDialog
                 show={Boolean(cancelTarget)}

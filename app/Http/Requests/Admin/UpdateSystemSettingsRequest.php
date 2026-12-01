@@ -198,6 +198,26 @@ class UpdateSystemSettingsRequest extends FormRequest
                     );
                 }
             }
+
+            // 7. Print & Paper Conservation Defaults
+            if (array_key_exists('print.default_paper_size', $settings)) {
+                $paperSize = strtolower(trim((string) $settings['print.default_paper_size']));
+                if (! array_key_exists($paperSize, \App\Support\PrintLayoutConfig::PAPER_SIZES)) {
+                    $v->errors()->add('settings.print.default_paper_size', 'Select a valid default paper size (A4, Letter, Folio, Legal, or A5).');
+                }
+            }
+
+            if (array_key_exists('print.default_margin_preset', $settings)) {
+                $marginPreset = strtolower(trim((string) $settings['print.default_margin_preset']));
+                if (! array_key_exists($marginPreset, \App\Support\PrintLayoutConfig::MARGIN_PRESETS)) {
+                    $v->errors()->add('settings.print.default_margin_preset', 'Select a valid default print margin preset (standard or compact).');
+                }
+            }
+
+            if (array_key_exists('print.compact_empty_rows', $settings) &&
+                ! in_array($settings['print.compact_empty_rows'], [true, false, 0, 1, '0', '1'], true)) {
+                $v->errors()->add('settings.print.compact_empty_rows', 'Compact empty rows setting must be enabled or disabled.');
+            }
         });
     }
 

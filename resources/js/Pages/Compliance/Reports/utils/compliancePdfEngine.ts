@@ -18,6 +18,10 @@ export interface ReportPdfMetadata {
     startDate?: string | null;
     endDate?: string | null;
     payload?: any;
+    paper_size?: string | null;
+    orientation?: string | null;
+    margin_preset?: string | null;
+    compact_rows?: boolean | number | null;
 }
 
 export const buildCompliancePdfRequestBody = (
@@ -25,11 +29,25 @@ export const buildCompliancePdfRequestBody = (
 ): Record<string, unknown> => {
     const reportId = reportInfo.id ?? reportInfo.report_id ?? null;
 
+    const printOptions: Record<string, unknown> = {};
+    if (reportInfo.paper_size) {
+        printOptions.paper_size = reportInfo.paper_size;
+    }
+    if (reportInfo.orientation) {
+        printOptions.orientation = reportInfo.orientation;
+    }
+    if (reportInfo.margin_preset) {
+        printOptions.margin_preset = reportInfo.margin_preset;
+    }
+    if (reportInfo.compact_rows !== undefined && reportInfo.compact_rows !== null) {
+        printOptions.compact_rows = Boolean(reportInfo.compact_rows);
+    }
+
     // Saved reports already contain the authoritative snapshot and filters. Sending
     // display-only coverage labels back as dates can fail validation, so identify
-    // saved reports only by their ID.
+    // saved reports only by their ID (plus any chosen print layout options).
     if (reportId) {
-        return { report_id: reportId };
+        return { report_id: reportId, ...printOptions };
     }
 
     return {
@@ -44,6 +62,7 @@ export const buildCompliancePdfRequestBody = (
         startDate: reportInfo.startDate,
         endDate: reportInfo.endDate,
         payload: reportInfo.payload,
+        ...printOptions,
     };
 };
 

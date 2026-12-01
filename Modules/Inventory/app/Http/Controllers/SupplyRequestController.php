@@ -382,10 +382,12 @@ class SupplyRequestController extends Controller
                     'remarks' => '',
                 ];
             })->values()->all();
+        $printParams = $request->validate(\App\Support\PrintLayoutConfig::validationRules());
+        $printLayout = \App\Support\PrintLayoutConfig::resolve('RIS', $printParams, 'portrait');
         $fileName = preg_replace('/[^A-Za-z0-9_-]/', '_', $supplyRequest->ris_number ?: "RIS-{$supplyRequest->id}").'.pdf';
         $pdf = Pdf::loadView('compliance.pdf.requisition_issue_slip', [
-            'ris' => $ris, 'items' => $items, 'dataset' => [],
-        ])->setPaper('A4', 'portrait')->setOption([
+            'ris' => $ris, 'items' => $items, 'dataset' => [], 'printLayout' => $printLayout,
+        ])->setPaper($printLayout['dompdf_paper'], $printLayout['orientation'])->setOption([
             'isRemoteEnabled' => false,
             'isHtml5ParserEnabled' => true,
             'defaultFont' => 'DejaVu Sans',

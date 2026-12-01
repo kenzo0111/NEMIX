@@ -74,6 +74,11 @@ export interface SystemSettings {
 
     // 7. Security & Operations
     'security.session_timeout_minutes': number;
+
+    // 8. Print & Paper Conservation Defaults
+    'print.default_paper_size': 'a4' | 'letter' | 'folio' | 'legal' | 'a5';
+    'print.default_margin_preset': 'standard' | 'compact';
+    'print.compact_empty_rows': boolean;
 }
 
 export type SettingValue =

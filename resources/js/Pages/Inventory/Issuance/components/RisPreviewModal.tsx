@@ -1,8 +1,16 @@
 import { DialogHeader, DialogBody, DialogFooter } from '@/Components/ui/dialog-frame';
 import { Button } from '@/Components/ui/button';
-import React from 'react';
+import React, { useState } from 'react';
 import { formatRisNumber, getRisCalendarDate } from '@/utils/risFormatter';
 import Modal from '@/Components/Modal';
+import PrintSettingsBar from '@/Components/PrintSettingsBar';
+import {
+    PrintPreferences,
+    SystemPrintDefaults,
+    appendPrintParamsToUrl,
+    loadPrintPreferences,
+    triggerManagedPrint,
+} from '@/utils/printPreferences';
 import { IssuanceRecord } from '../types';
 import { getFundClusterDisplay } from '../constants';
 import RequisitionIssueSlip from '../../../../../Official Forms/RequisitionIssueSlip';
@@ -19,6 +27,7 @@ interface RisPreviewModalProps {
     defaultIssuedBy: string;
     defaultIssuedByDesignation: string;
     downloadUrl?: string;
+    printDefaults?: SystemPrintDefaults;
 }
 
 export const RisPreviewModal: React.FC<RisPreviewModalProps> = ({
@@ -32,7 +41,12 @@ export const RisPreviewModal: React.FC<RisPreviewModalProps> = ({
     defaultIssuedBy,
     defaultIssuedByDesignation,
     downloadUrl,
+    printDefaults,
 }) => {
+    const [printPrefs, setPrintPrefs] = useState<PrintPreferences>(() =>
+        loadPrintPreferences(printDefaults),
+    );
+
     if (!issuance) return null;
 
     const items = issuance.items && issuance.items.length > 0 ? issuance.items : issuance.items_list || [];
@@ -41,12 +55,12 @@ export const RisPreviewModal: React.FC<RisPreviewModalProps> = ({
     const releaseDate = awaitingRelease ? printDate : getRisCalendarDate(issuance.date_issued || issuance.date);
 
     const handlePrint = () => {
-        document.body.classList.add('printing-ris');
-        window.print();
-        setTimeout(() => {
-            document.body.classList.remove('printing-ris');
-        }, 500);
+        triggerManagedPrint('printing-ris', 'RIS', printPrefs);
     };
+
+    const effectiveDownloadUrl = downloadUrl
+        ? appendPrintParamsToUrl(downloadUrl, 'RIS', printPrefs)
+        : undefined;
 
     const risData = {
         entity_name: institutionName || 'University of Camarines Norte',
@@ -124,7 +138,15 @@ export const RisPreviewModal: React.FC<RisPreviewModalProps> = ({
                 </DialogHeader>
 
                 {/* Form Document View Area - Neutral canvas backdrop; ris-print-area remains pure white paper */}
-                <DialogBody className="p-3 sm:p-6 overflow-y-auto max-h-[80vh] bg-slate-100 dark:bg-slate-950 flex justify-center">
+                <DialogBody className="p-3 sm:p-6 overflow-y-auto max-h-[80vh] bg-slate-100 dark:bg-slate-950 flex flex-col items-center gap-3">
+                    <PrintSettingsBar
+                        formType="RIS"
+                        value={printPrefs}
+                        onChange={setPrintPrefs}
+                        showCompactRows
+                        compact
+                        className="w-full max-w-[210mm]"
+                    />
                     <div className="ris-print-area bg-white border border-slate-300 rounded shadow-sm w-full max-w-[210mm] p-2 sm:p-4 overflow-x-auto print-zoom-fit dark:bg-slate-900">
                         {/* Preserve exact RequisitionIssueSlip component layout */}
                         <RequisitionIssueSlip data={risData} />
@@ -133,7 +155,7 @@ export const RisPreviewModal: React.FC<RisPreviewModalProps> = ({
 
                 {/* Modal Footer */}
                 <DialogFooter className="ris-print-hide px-4 sm:px-6 py-3.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2.5 flex-shrink-0">
-                    {downloadUrl && <a href={downloadUrl} className="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">Download PDF</a>}
+                    {effectiveDownloadUrl && <a href={effectiveDownloadUrl} className="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">Download PDF</a>}
                     <Button variant="primary"
                         type="button"
                         onClick={handlePrint}

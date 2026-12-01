@@ -25,7 +25,7 @@ const stockStatusOptions = [
 interface Props { stocks: Stock[]; lowStockThreshold: number; movements: MovementPage; historyFilters?: HistoryFilters; }
 
 export default function CoordinatorInventory({ stocks, movements, lowStockThreshold, historyFilters }: Props) {
-    const { auth } = usePage<any>().props;
+    const { auth, systemSettings } = usePage<any>().props;
     const { can } = useAuthorization();
     const isAuthorizedPersonnel = Boolean(auth.capabilities?.requiresSupportingDocument);
     const inventoryTitle = isAuthorizedPersonnel ? 'Office Inventory' : 'Delivery Unit Inventory';
@@ -106,6 +106,6 @@ export default function CoordinatorInventory({ stocks, movements, lowStockThresh
             </DashboardContent>
         </DashboardLayout>
         <IssueDialog stock={issueStock} onClose={() => setIssueStock(null)} />
-        <StockCardDialog stock={reportStock} onClose={() => setReportStock(null)} />
+        <StockCardDialog stock={reportStock} onClose={() => setReportStock(null)} printDefaults={systemSettings?.print_defaults} />
     </>;
 }

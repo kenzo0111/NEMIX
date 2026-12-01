@@ -17,6 +17,14 @@ import { TransactionAuditToolbar } from './Components/TransactionAuditToolbar';
 import { TransactionAuditTable } from './Components/TransactionAuditTable';
 import { TransactionAuditPagination } from './Components/TransactionAuditPagination';
 import { TransactionPrintableLedger } from './Components/TransactionPrintableLedger';
+import PrintSettingsBar from '@/Components/PrintSettingsBar';
+import {
+    PrintPreferences,
+    applyDynamicPrintStyle,
+    loadPrintPreferences,
+    resolveEffectivePrintConfig,
+    triggerManagedPrint,
+} from '@/utils/printPreferences';
 
 export default function TransactionAuditIndex({
     auth,
@@ -28,12 +36,16 @@ export default function TransactionAuditIndex({
 }: TransactionAuditPageProps) {
     const page = usePage();
     const user = auth?.user || (page.props.auth as any)?.user;
+    const [printPrefs, setPrintPrefs] = useState<PrintPreferences>(() =>
+        loadPrintPreferences((page.props.systemSettings as any)?.print_defaults),
+    );
 
     const modules = getSidebarModules('Audit Logs', 'Transaction Audit');
 
     // Handle before/after print events so native Ctrl+P also triggers clean printable ledger
     useEffect(() => {
         const handleBeforePrint = () => {
+            applyDynamicPrintStyle(resolveEffectivePrintConfig('AUDIT', printPrefs));
             document.body.classList.add('printing-audit');
         };
         const handleAfterPrint = () => {
@@ -48,7 +60,7 @@ export default function TransactionAuditIndex({
             window.removeEventListener('afterprint', handleAfterPrint);
             document.body.classList.remove('printing-audit');
         };
-    }, []);
+    }, [printPrefs]);
 
     // Determine whether logs is PaginatedData or plain array
     const isPaginated =
@@ -126,11 +138,7 @@ export default function TransactionAuditIndex({
     };
 
     const handlePrintLedger = () => {
-        document.body.classList.add('printing-audit');
-        window.print();
-        setTimeout(() => {
-            document.body.classList.remove('printing-audit');
-        }, 1000);
+        triggerManagedPrint('printing-audit', 'AUDIT', printPrefs);
     };
 
     return (
@@ -163,6 +171,14 @@ export default function TransactionAuditIndex({
                     </div>
                     {/* Screen View (Interactive Dashboard Controls) - Hidden on Print */}
                     <div data-tour="system-admin-activity-audit" className="space-y-6 print:hidden audit-print-hide">
+                        <PrintSettingsBar
+                            formType="AUDIT"
+                            value={printPrefs}
+                            onChange={setPrintPrefs}
+                            showCompactRows={false}
+                            showOrientation
+                            compact
+                        />
                         {/* Institutional Header Banner */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-sm">
                             <div className="flex items-center gap-2.5">

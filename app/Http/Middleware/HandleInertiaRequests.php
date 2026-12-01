@@ -167,6 +167,7 @@ class HandleInertiaRequests extends Middleware
                 'issued_by_name' => $issuanceSignatories['issued_by_name'] ?? ($publicSettings['issued_by_name'] ?? 'Supply Custodian / Storekeeper'),
                 'issued_by_position' => $issuanceSignatories['issued_by_position'] ?? ($publicSettings['issued_by_position'] ?? 'Administrative Aide VI / Storekeeper'),
                 'issued_by_designation' => $issuanceSignatories['issued_by_designation'] ?? ($publicSettings['issued_by_designation'] ?? 'Administrative Aide VI / Storekeeper'),
+                'print_defaults' => \App\Support\PrintLayoutConfig::systemDefaults(),
             ],
             'system' => $user ? [
                 'mode' => $sysConfig->active_mode,

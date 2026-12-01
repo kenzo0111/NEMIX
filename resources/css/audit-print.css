@@ -5,10 +5,7 @@
    ========================================================================== */
 
 @media print {
-    @page {
-        size: A4 landscape;
-        margin: 8mm 6mm;
-    }
+    /* @page size and margin are injected dynamically by triggerManagedPrint() */
 
     /* 1. Global Page & Canvas Resets */
     html,

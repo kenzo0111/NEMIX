@@ -63,6 +63,11 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
 
     // 7. Security & Operations
     'security.session_timeout_minutes': 30,
+
+    // 8. Print & Paper Conservation Defaults
+    'print.default_paper_size': 'a4',
+    'print.default_margin_preset': 'standard',
+    'print.compact_empty_rows': false,
 };
 
 /**
@@ -201,6 +206,24 @@ export function normalizeSystemSettings(
 
     // Security
     assignNumber('security.session_timeout_minutes', 5, 480);
+
+    // Print & Paper Conservation
+    if (
+        flatValues['print.default_paper_size'] === 'a4' ||
+        flatValues['print.default_paper_size'] === 'letter' ||
+        flatValues['print.default_paper_size'] === 'folio' ||
+        flatValues['print.default_paper_size'] === 'legal' ||
+        flatValues['print.default_paper_size'] === 'a5'
+    ) {
+        normalized['print.default_paper_size'] = flatValues['print.default_paper_size'];
+    }
+    if (
+        flatValues['print.default_margin_preset'] === 'standard' ||
+        flatValues['print.default_margin_preset'] === 'compact'
+    ) {
+        normalized['print.default_margin_preset'] = flatValues['print.default_margin_preset'];
+    }
+    assignBool('print.compact_empty_rows');
 
     return normalized;
 }

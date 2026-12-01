@@ -4,11 +4,6 @@
 
 @section('styles')
 <style>
-    @page {
-        size: A4 landscape;
-        margin: 8mm;
-    }
-
     .rpci-container {
         font-family: 'Times-Roman', 'Times New Roman', Times, serif;
         font-size: 8.5pt;
@@ -144,7 +139,7 @@
     }
 
     $itemsList = $items ?? data_get($rpciData, 'items') ?? [];
-    $targetRowCount = 6;
+    $targetRowCount = \App\Support\PrintLayoutConfig::targetRows(6, $printLayout ?? null, 2);
     $paddedItems = array_merge($itemsList, array_fill(0, max(0, $targetRowCount - count($itemsList)), []));
 
     // Signatories resolution

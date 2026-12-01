@@ -2,15 +2,31 @@ import { Button, actionLinkProps } from '@/Components/ui/button';
 import { DialogBody, DialogFooter, DialogHeader } from '@/Components/ui/dialog-frame';
 import axios from 'axios';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CalendarDays, Download, Eye, FileText, LoaderCircle, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Download, Eye, FileText, Printer, X } from 'lucide-react';
 import Modal from '@/Components/Modal';
+import PrintSettingsBar from '@/Components/PrintSettingsBar';
 import { getLocalDateString } from '@/utils/dateUtils';
+import {
+    PrintPreferences,
+    SystemPrintDefaults,
+    buildPrintQueryParams,
+    loadPrintPreferences,
+    triggerManagedPrint,
+} from '@/utils/printPreferences';
 import { StockCard, StockCardData } from '../../../../../Official Forms/Stock Card Report';
 import { Stock, secondaryButton } from '../inventory';
 
 type DialogStep = 'configure' | 'preview';
 
-export default function StockCardDialog({ stock, onClose }: { stock: Stock | null; onClose: () => void }) {
+export default function StockCardDialog({
+    stock,
+    onClose,
+    printDefaults,
+}: {
+    stock: Stock | null;
+    onClose: () => void;
+    printDefaults?: SystemPrintDefaults;
+}) {
     const [period, setPeriod] = useState('all');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -18,6 +34,9 @@ export default function StockCardDialog({ stock, onClose }: { stock: Stock | nul
     const [previewData, setPreviewData] = useState<StockCardData | null>(null);
     const [isLoadingPreview, setIsLoadingPreview] = useState(false);
     const [previewError, setPreviewError] = useState('');
+    const [printPrefs, setPrintPrefs] = useState<PrintPreferences>(() =>
+        loadPrintPreferences(printDefaults),
+    );
     const previewRequest = useRef(0);
 
     useEffect(() => {
@@ -35,11 +54,22 @@ export default function StockCardDialog({ stock, onClose }: { stock: Stock | nul
     const monthStart = getLocalDateString(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
     const start = period === 'month' ? monthStart : period === 'custom' ? startDate : '';
     const end = period === 'month' ? getLocalDateString() : period === 'custom' ? endDate : '';
-    const downloadUrl = stock ? route('coordinator.inventory.stock-card', {
+    const printParams = buildPrintQueryParams('STOCK_CARD', printPrefs);
+    const previewUrl = stock ? route('coordinator.inventory.stock-card', {
         stock: stock.id,
         ...(start ? { start_date: start } : {}),
         ...(end ? { end_date: end } : {}),
     }) : undefined;
+    const downloadUrl = stock ? route('coordinator.inventory.stock-card', {
+        stock: stock.id,
+        ...(start ? { start_date: start } : {}),
+        ...(end ? { end_date: end } : {}),
+        ...printParams,
+    }) : undefined;
+
+    const handlePrint = () => {
+        triggerManagedPrint('printing-compliance', 'STOCK_CARD', printPrefs);
+    };
 
     const closeDialog = () => {
         previewRequest.current += 1;
@@ -47,14 +77,14 @@ export default function StockCardDialog({ stock, onClose }: { stock: Stock | nul
     };
 
     const showPreview = async () => {
-        if (!downloadUrl || invalidRange || isLoadingPreview) return;
+        if (!previewUrl || invalidRange || isLoadingPreview) return;
 
         const requestId = ++previewRequest.current;
         setIsLoadingPreview(true);
         setPreviewError('');
 
         try {
-            const response = await axios.get<StockCardData>(downloadUrl, {
+            const response = await axios.get<StockCardData>(previewUrl, {
                 headers: { Accept: 'application/json' },
             });
             if (previewRequest.current !== requestId) return;
@@ -132,6 +162,7 @@ export default function StockCardDialog({ stock, onClose }: { stock: Stock | nul
 
                 {invalidRange && <p id="stock-card-date-error" role="alert" className="text-sm leading-relaxed text-red-700 dark:text-red-300">Choose an end date on or after the start date.</p>}
                 {previewError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm leading-relaxed text-red-800 dark:bg-red-950/40 dark:text-red-200">{previewError}</p>}
+                <PrintSettingsBar formType="STOCK_CARD" value={printPrefs} onChange={setPrintPrefs} showCompactRows compact />
                 <p className="rounded-lg bg-slate-50 p-3 text-sm leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-400">Receipts, issues, and running balances are filled in automatically. Date-filtered reports include the opening balance for your selected period.</p>
             </DialogBody>
 
@@ -152,14 +183,20 @@ export default function StockCardDialog({ stock, onClose }: { stock: Stock | nul
                 </div>
             </DialogFooter>
         </> : <>
-            <DialogBody className="max-h-[68vh] overflow-auto bg-slate-100 p-3 sm:p-6 dark:bg-slate-950">
-                <div data-paper-preview className="mx-auto min-w-[720px] max-w-[794px] bg-white p-4 text-black shadow-md sm:p-6">
+            <DialogBody className="max-h-[68vh] overflow-auto bg-slate-100 p-3 sm:p-6 dark:bg-slate-950 space-y-3 print:p-0 print:overflow-visible print:bg-white">
+                <PrintSettingsBar formType="STOCK_CARD" value={printPrefs} onChange={setPrintPrefs} showCompactRows compact className="mx-auto max-w-[794px]" />
+                <div data-paper-preview className="compliance-print-area mx-auto min-w-[720px] max-w-[794px] bg-white p-4 text-black shadow-md sm:p-6 print:min-w-0 print:max-w-none print:p-0 print:shadow-none">
                     {previewData && <StockCard data={previewData} />}
                 </div>
             </DialogBody>
-            <DialogFooter className="flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <DialogFooter className="print:hidden compliance-print-hide flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <Button variant="secondary" type="button" onClick={() => setStep('configure')} className={secondaryButton}><ArrowLeft size={16} />Back to Options</Button>
-                {downloadButton}
+                <div className="flex flex-col gap-2 sm:flex-row">
+                    <Button variant="secondary" type="button" onClick={handlePrint} className={`${secondaryButton} min-h-11`}>
+                        <Printer size={16} />Print
+                    </Button>
+                    {downloadButton}
+                </div>
             </DialogFooter>
         </>}
     </Modal>;

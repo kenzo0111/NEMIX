@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Compliance;
 use App\Http\Controllers\Controller;
 use App\Models\ComplianceReport;
 use App\Services\Compliance\ComplianceReportDataService;
+use App\Support\PrintLayoutConfig;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
@@ -14,7 +15,7 @@ class CompliancePdfController extends Controller
     {
         $usesSavedReport = $request->filled('report_id') || $request->filled('reportId');
 
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'report_id' => ['nullable', 'integer'],
             'reportId' => ['nullable', 'integer'],
             'type' => ['nullable', 'string', 'max:100'],
@@ -32,7 +33,7 @@ class CompliancePdfController extends Controller
             'generatedDate' => ['nullable', 'date'],
             'payload' => ['nullable', 'array'],
             'snapshot' => ['nullable', 'array'],
-        ]);
+        ], PrintLayoutConfig::validationRules()));
 
         $reportId = $validated['report_id'] ?? $validated['reportId'] ?? null;
         $reportModel = null;
@@ -159,13 +160,16 @@ class CompliancePdfController extends Controller
             $forms[] = $this->normalizeRsmiFormData($rsmiData, $dataset);
         }
 
+        $printLayout = PrintLayoutConfig::resolve('RSMI', $request->only(['paper_size', 'orientation', 'margin_preset', 'compact_rows']), 'landscape');
+
         $viewData = [
             'forms' => $forms,
             'dataset' => $dataset,
+            'printLayout' => $printLayout,
         ];
 
         $pdf = Pdf::loadView('compliance.pdf.rsmi', $viewData)
-            ->setPaper('A4', 'landscape')
+            ->setPaper($printLayout['dompdf_paper'], $printLayout['orientation'])
             ->setOption([
                 'isRemoteEnabled' => false,
                 'isHtml5ParserEnabled' => true,
@@ -299,6 +303,8 @@ class CompliancePdfController extends Controller
             ?? data_get($dataset, 'fund_cluster')
             ?? data_get($dataset, 'fundCluster');
 
+        $printLayout = PrintLayoutConfig::resolve('RPCI', $request->only(['paper_size', 'orientation', 'margin_preset', 'compact_rows']), 'landscape');
+
         $viewData = [
             'rpci' => $rpciData,
             'dataset' => $dataset,
@@ -308,10 +314,11 @@ class CompliancePdfController extends Controller
             'approvedByPosition' => $approvedByPosition,
             'verifiedByName' => strtoupper((string) $verifiedByName),
             'verifiedByPosition' => $verifiedByPosition,
+            'printLayout' => $printLayout,
         ];
 
         $pdf = Pdf::loadView('compliance.pdf.rpci', $viewData)
-            ->setPaper('A4', 'landscape')
+            ->setPaper($printLayout['dompdf_paper'], $printLayout['orientation'])
             ->setOption([
                 'isRemoteEnabled' => false,
                 'isHtml5ParserEnabled' => true,
@@ -329,14 +336,17 @@ class CompliancePdfController extends Controller
     {
         $scData = data_get($dataset, 'stockCard') ?? $dataset;
 
+        $printLayout = PrintLayoutConfig::resolve('STOCK_CARD', $request->only(['paper_size', 'orientation', 'margin_preset', 'compact_rows']), 'portrait');
+
         $viewData = [
             'stockCard' => $scData,
             'dataset' => $dataset,
             'entries' => data_get($scData, 'entries') ?? [],
+            'printLayout' => $printLayout,
         ];
 
         $pdf = Pdf::loadView('compliance.pdf.stock_card', $viewData)
-            ->setPaper('A4', 'portrait')
+            ->setPaper($printLayout['dompdf_paper'], $printLayout['orientation'])
             ->setOption([
                 'isRemoteEnabled' => false,
                 'isHtml5ParserEnabled' => true,
@@ -404,6 +414,8 @@ class CompliancePdfController extends Controller
             ?? \App\Models\SystemSetting::get('signatories.mr_issued_by_office')
             ?? \App\Models\SystemSetting::get('institution.custodial_office', 'Supply & Property Management Office (SPMO)');
 
+        $printLayout = PrintLayoutConfig::resolve('MR', $request->only(['paper_size', 'orientation', 'margin_preset', 'compact_rows']), 'portrait');
+
         $viewData = [
             'mr' => $mrData,
             'dataset' => $dataset,
@@ -414,10 +426,11 @@ class CompliancePdfController extends Controller
             'issuedByName' => strtoupper((string) $issuedByName),
             'issuedByPosition' => $issuedByPosition,
             'issuedByOffice' => $issuedByOffice,
+            'printLayout' => $printLayout,
         ];
 
         $pdf = Pdf::loadView('compliance.pdf.memorandum_receipt', $viewData)
-            ->setPaper('A4', 'portrait')
+            ->setPaper($printLayout['dompdf_paper'], $printLayout['orientation'])
             ->setOption([
                 'isRemoteEnabled' => false,
                 'isHtml5ParserEnabled' => true,
@@ -436,14 +449,17 @@ class CompliancePdfController extends Controller
         $formGroup = data_get($dataset, $dataKey) ?? $dataset;
         $items = data_get($formGroup, 'items') ?? data_get($dataset, 'items') ?? [];
 
+        $printLayout = PrintLayoutConfig::resolve(strtoupper($dataKey), $request->only(['paper_size', 'orientation', 'margin_preset', 'compact_rows']), $paperOrientation);
+
         $viewData = [
             $dataKey => $formGroup,
             'dataset' => $dataset,
             'items' => $items,
+            'printLayout' => $printLayout,
         ];
 
         $pdf = Pdf::loadView($viewPath, $viewData)
-            ->setPaper('A4', $paperOrientation)
+            ->setPaper($printLayout['dompdf_paper'], $printLayout['orientation'])
             ->setOption([
                 'isRemoteEnabled' => false,
                 'isHtml5ParserEnabled' => true,

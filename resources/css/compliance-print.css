@@ -325,4 +325,38 @@
         page-break-before: auto !important;
         break-before: auto !important;
     }
+
+    /* Paper Conservation: Compact Blank Rows & Half-Sheet (A5) Scaling */
+    body.printing-compliance.print-compact-rows .compliance-print-area tr.empty-row:nth-of-type(n+5),
+    body.printing-compliance.print-half-sheet .compliance-print-area tr.empty-row:nth-of-type(n+4) {
+        display: none !important;
+    }
+
+    body.printing-compliance.print-margin-compact .compliance-print-area tr.empty-row td {
+        height: 3.2mm !important;
+        min-height: 3.2mm !important;
+    }
+
+    body.printing-compliance.print-half-sheet .sc-container,
+    body.printing-compliance.print-half-sheet .mr-container,
+    body.printing-compliance.print-half-sheet .ris-container,
+    body.printing-compliance.print-half-sheet .ics-container,
+    body.printing-compliance.print-half-sheet .par-container,
+    body.printing-compliance.print-half-sheet .iar-container,
+    body.printing-compliance.print-half-sheet .po-container {
+        font-size: 7pt !important;
+        line-height: 1.05 !important;
+    }
+
+    body.printing-compliance.print-half-sheet .compliance-print-area table th,
+    body.printing-compliance.print-half-sheet .compliance-print-area table td {
+        font-size: 6.5pt !important;
+        padding: 0.35mm 0.7mm !important;
+        line-height: 1.05 !important;
+    }
+
+    body.printing-compliance.print-half-sheet .compliance-print-area .empty-row td {
+        height: 2.8mm !important;
+        min-height: 2.8mm !important;
+    }
 }

@@ -4,11 +4,6 @@
 
 @section('styles')
 <style>
-    @page {
-        size: A4 portrait;
-        margin: 8mm;
-    }
-
     .mr-container {
         font-family: 'Times-Roman', 'Times New Roman', Times, serif;
         font-size: 8.5pt;
@@ -141,7 +136,7 @@
     $receivedDateDisplay = data_get($mrData, 'receivedByDate') ?? data_get($mrData, 'received_by_date') ?? $displayDate;
 
     $itemsList = $items ?? data_get($mrData, 'items') ?? [];
-    $targetRowCount = 10;
+    $targetRowCount = \App\Support\PrintLayoutConfig::targetRows(10, $printLayout ?? null, 3);
     $paddedItems = array_merge($itemsList, array_fill(0, max(0, $targetRowCount - count($itemsList)), []));
 
     $computedTotal = 0;

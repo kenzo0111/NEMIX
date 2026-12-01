@@ -1,10 +1,7 @@
 /* Dedicated Print Stylesheet for Official Requisition & Issue Slip (RIS) */
 
 @media print {
-    @page {
-        size: A4 portrait;
-        margin: 8mm;
-    }
+    /* @page size and margin are injected dynamically by triggerManagedPrint() */
 
     body.printing-ris {
         -webkit-print-color-adjust: exact !important;
@@ -39,7 +36,7 @@
         margin: 0 auto !important;
         padding: 0 !important;
         border-radius: 0 !important;
-        max-width: 210mm !important;
+        max-width: 100% !important;
         max-height: none !important;
         transform: none !important;
         display: block !important;
@@ -51,10 +48,38 @@
         margin: 0 auto !important;
         padding: 0 !important;
         width: 100% !important;
-        max-width: 210mm !important;
+        max-width: 100% !important;
         display: block !important;
         background: #ffffff !important;
         box-shadow: none !important;
+    }
+
+    body.printing-ris .ris-container {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* Paper conservation: trim excess blank rows and scale cleanly on Half-Sheet (A5) */
+    body.printing-ris.print-compact-rows .ris-print-area tr.empty-row:nth-of-type(n+5),
+    body.printing-ris.print-half-sheet .ris-print-area tr.empty-row:nth-of-type(n+4) {
+        display: none !important;
+    }
+
+    body.printing-ris.print-half-sheet .ris-container {
+        font-size: 7pt !important;
+        line-height: 1.05 !important;
+    }
+
+    body.printing-ris.print-half-sheet .ris-container th,
+    body.printing-ris.print-half-sheet .ris-container td {
+        font-size: 6.5pt !important;
+        padding: 0.35mm 0.7mm !important;
+        line-height: 1.05 !important;
+    }
+
+    body.printing-ris.print-half-sheet .ris-container .empty-row td {
+        height: 2.8mm !important;
+        min-height: 2.8mm !important;
     }
 
     body.printing-ris .print-zoom-fit {

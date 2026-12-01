@@ -18,6 +18,14 @@ import { LoginAuditToolbar } from './Components/LoginAuditToolbar';
 import { LoginAuditTable } from './Components/LoginAuditTable';
 import { LoginAuditPagination } from './Components/LoginAuditPagination';
 import { LoginPrintableLedger } from './Components/LoginPrintableLedger';
+import PrintSettingsBar from '@/Components/PrintSettingsBar';
+import {
+    PrintPreferences,
+    applyDynamicPrintStyle,
+    loadPrintPreferences,
+    resolveEffectivePrintConfig,
+    triggerManagedPrint,
+} from '@/utils/printPreferences';
 
 export default function LoginAuditIndex({
     auth,
@@ -30,12 +38,16 @@ export default function LoginAuditIndex({
     const page = usePage();
     const isCoordinator = Boolean((page.props.auth as any)?.capabilities?.coordinatorInventory);
     const user = auth?.user || (page.props.auth as any)?.user;
+    const [printPrefs, setPrintPrefs] = useState<PrintPreferences>(() =>
+        loadPrintPreferences((page.props.systemSettings as any)?.print_defaults),
+    );
 
     const modules = getSidebarModules('Audit Logs', 'Manage Login Trails');
 
     // Handle before/after print events so native Ctrl+P also triggers clean printable ledger
     useEffect(() => {
         const handleBeforePrint = () => {
+            applyDynamicPrintStyle(resolveEffectivePrintConfig('AUDIT', printPrefs));
             document.body.classList.add('printing-audit');
         };
         const handleAfterPrint = () => {
@@ -50,7 +62,7 @@ export default function LoginAuditIndex({
             window.removeEventListener('afterprint', handleAfterPrint);
             document.body.classList.remove('printing-audit');
         };
-    }, []);
+    }, [printPrefs]);
 
     // Determine whether loginData is PaginatedData or plain array
     const isPaginated =
@@ -126,11 +138,7 @@ export default function LoginAuditIndex({
     };
 
     const handlePrintLedger = () => {
-        document.body.classList.add('printing-audit');
-        window.print();
-        setTimeout(() => {
-            document.body.classList.remove('printing-audit');
-        }, 1000);
+        triggerManagedPrint('printing-audit', 'AUDIT', printPrefs);
     };
 
     return (
@@ -150,6 +158,14 @@ export default function LoginAuditIndex({
                     </div>
                     {/* Screen View (Interactive Dashboard Controls) - Hidden on Print */}
                     <div data-tour="system-admin-login-audit" className="space-y-6 print:hidden audit-print-hide">
+                        <PrintSettingsBar
+                            formType="AUDIT"
+                            value={printPrefs}
+                            onChange={setPrintPrefs}
+                            showCompactRows={false}
+                            showOrientation
+                            compact
+                        />
                         {/* Subtle Institutional Security Header Banner */}
                         <div className={`${isCoordinator ? "hidden" : "flex"} flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg shadow-sm`}>
                             <div className="flex items-center gap-2.5">

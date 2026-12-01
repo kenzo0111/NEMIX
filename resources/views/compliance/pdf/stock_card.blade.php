@@ -4,11 +4,6 @@
 
 @section('styles')
 <style>
-    @page {
-        size: A4 portrait;
-        margin: 8mm;
-    }
-
     .sc-container {
         font-family: 'Times-Roman', 'Times New Roman', Times, serif;
         font-size: 8.5pt;
@@ -16,7 +11,6 @@
         color: #000000;
         background: #ffffff;
         width: 100%;
-        max-width: 194mm;
         margin: 0 auto;
     }
 
@@ -104,7 +98,7 @@
     $unitOfMeasurement = data_get($scData, 'unit_of_measurement') ?? data_get($scData, 'unit') ?? '';
 
     $entriesList = $entries ?? data_get($scData, 'entries') ?? [];
-    $targetRowCount = 12;
+    $targetRowCount = \App\Support\PrintLayoutConfig::targetRows(12, $printLayout ?? null, 4);
     $paddedEntries = array_merge($entriesList, array_fill(0, max(0, $targetRowCount - count($entriesList)), []));
 @endphp
 

@@ -159,17 +159,18 @@ class CoordinatorInventoryController extends Controller
     {
         abort_unless($request->user()->usesCoordinatorInventory(), 403);
         $ownedStock = CoordinatorStock::where('coordinator_id', $request->user()->id)->findOrFail($stock);
-        $filters = $request->validate([
+        $filters = $request->validate(array_merge([
             'start_date' => ['nullable', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('start_date'), 'after_or_equal:start_date')],
-        ]);
+        ], \App\Support\PrintLayoutConfig::validationRules()));
         $dataset = $service->stockCard($ownedStock, $filters['start_date'] ?? null, $filters['end_date'] ?? null);
         if ($request->expectsJson()) {
             return response()->json($dataset);
         }
 
-        $pdf = Pdf::loadView('compliance.pdf.stock_card', ['stockCard' => $dataset, 'entries' => $dataset['entries']])
-            ->setPaper('A4', 'portrait')->setOption(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans']);
+        $printLayout = \App\Support\PrintLayoutConfig::resolve('STOCK_CARD', $filters, 'portrait');
+        $pdf = Pdf::loadView('compliance.pdf.stock_card', ['stockCard' => $dataset, 'entries' => $dataset['entries'], 'printLayout' => $printLayout])
+            ->setPaper($printLayout['dompdf_paper'], $printLayout['orientation'])->setOption(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans']);
 
         return $pdf->download('Stock-Card-'.$ownedStock->id.'.pdf');
     }

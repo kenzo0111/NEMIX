@@ -4,11 +4,6 @@
 
 @section('styles')
 <style>
-    @page {
-        size: A4 portrait;
-        margin: 8mm;
-    }
-
     .po-container {
         font-family: 'Times-Roman', 'Times New Roman', Times, serif;
         font-size: 8.5pt;
@@ -70,7 +65,7 @@
 
     @php
         $itemsList = $items ?? [];
-        $targetRows = 10;
+        $targetRows = \App\Support\PrintLayoutConfig::targetRows(10, $printLayout ?? null, 3);
         $paddedItems = array_merge($itemsList, array_fill(0, max(0, $targetRows - count($itemsList)), []));
         
         $grandTotal = data_get($po, 'grand_total') ?? data_get($po, 'grandTotal') ?? 0;

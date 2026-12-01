@@ -1,7 +1,9 @@
 import { DialogHeader, DialogBody, DialogFooter } from '@/Components/ui/dialog-frame';
 import { Button } from '@/Components/ui/button';
-import React, { Suspense, lazy, useRef, useEffect } from 'react';
+import React, { Suspense, lazy, useRef, useEffect, useState } from 'react';
 import Modal from '@/Components/Modal';
+import PrintSettingsBar from '@/Components/PrintSettingsBar';
+import { PrintPreferences, loadPrintPreferences } from '@/utils/printPreferences';
 import Select from 'react-select';
 import { FileText, Eye, X, ClipboardCheck, Loader2, Printer, Check, ArrowRight } from 'lucide-react';
 import {
@@ -116,20 +118,33 @@ export const GenerateReportDialog: React.FC<GenerateReportDialogProps> = ({
         return Array.from(set).sort().map((name) => ({ value: name, label: name }));
     }, [endUsers, issuances, migratedRecords]);
 
-    const isLandscape = formData.type === 'RPCI';
+    const isLandscape = formData.type === 'RPCI' || formData.type === 'RSMI';
+    const [printPrefs, setPrintPrefs] = useState<PrintPreferences>(() =>
+        loadPrintPreferences({
+            paper_size: publicSettings?.print_default_paper_size,
+            margin_preset: publicSettings?.print_default_margin_preset,
+            compact_rows: publicSettings?.print_compact_empty_rows,
+        }),
+    );
 
     useEffect(() => {
         if (!show || currentStep !== 'preview') return;
 
-        const config = getCompliancePrintConfig(formData.type);
+        const config = getCompliancePrintConfig(formData.type, printPrefs);
 
         const handleBeforePrint = () => {
             applyCompliancePrintStyle(config);
             document.body.classList.add('printing-compliance');
+            if (printPrefs.compactRows) {
+                document.body.classList.add('print-compact-rows');
+            }
+            if (config.paperSize === 'a5') {
+                document.body.classList.add('print-half-sheet');
+            }
         };
 
         const handleAfterPrint = () => {
-            document.body.classList.remove('printing-compliance');
+            document.body.classList.remove('printing-compliance', 'print-compact-rows', 'print-half-sheet');
         };
 
         window.addEventListener('beforeprint', handleBeforePrint);
@@ -138,12 +153,12 @@ export const GenerateReportDialog: React.FC<GenerateReportDialogProps> = ({
         return () => {
             window.removeEventListener('beforeprint', handleBeforePrint);
             window.removeEventListener('afterprint', handleAfterPrint);
-            document.body.classList.remove('printing-compliance');
+            document.body.classList.remove('printing-compliance', 'print-compact-rows', 'print-half-sheet');
         };
-    }, [show, currentStep, formData.type]);
+    }, [show, currentStep, formData.type, printPrefs]);
 
     const handlePrintPreview = () => {
-        triggerCompliancePrint(formData.type);
+        triggerCompliancePrint(formData.type, undefined, printPrefs);
     };
 
     const renderOfficialPaper = () => {
@@ -594,6 +609,14 @@ export const GenerateReportDialog: React.FC<GenerateReportDialogProps> = ({
                                     No issued items were found for this officer and coverage period. Check the selected officer and dates before recording the MR.
                                 </p>
                             )}
+
+                            {/* Print & Paper Conservation Toolbar */}
+                            <PrintSettingsBar
+                                formType={formData.type}
+                                value={printPrefs}
+                                onChange={setPrintPrefs}
+                                showCompactRows
+                            />
 
                             {/* Official COA Paper Preview in realistic workspace canvas */}
                             <div

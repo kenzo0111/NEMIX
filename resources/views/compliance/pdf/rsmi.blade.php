@@ -4,11 +4,6 @@
 
 @section('styles')
 <style>
-    @page {
-        size: A4 landscape;
-        margin: 8mm;
-    }
-
     .rsmi-container {
         font-family: 'Times-Roman', 'Times New Roman', Times, serif;
         font-size: 8.5pt;
@@ -16,7 +11,6 @@
         color: #000000;
         background: #ffffff;
         width: 100%;
-        max-width: 281mm;
         margin: 0 auto;
         box-sizing: border-box;
     }
@@ -165,7 +159,7 @@
     }
 
     $itemsList = data_get($form, 'issuedItems') ?? data_get($form, 'issued_items') ?? [];
-    $targetRowCount = 10;
+    $targetRowCount = \App\Support\PrintLayoutConfig::targetRows(10, $printLayout ?? null, 3);
 
     // Group items by RIS No. and Responsibility Center Code
     $groupsMap = [];

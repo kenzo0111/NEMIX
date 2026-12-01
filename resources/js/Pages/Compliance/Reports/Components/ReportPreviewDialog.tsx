@@ -15,6 +15,12 @@ import {
     getCompliancePrintConfig,
 } from '../utils/printConfig';
 import { generateCompliancePdf } from '../utils/compliancePdfEngine';
+import PrintSettingsBar from '@/Components/PrintSettingsBar';
+import {
+    PrintPreferences,
+    buildPrintQueryParams,
+    loadPrintPreferences,
+} from '@/utils/printPreferences';
 
 import { RsmiYearlyPreview } from './RsmiYearlyPreview';
 
@@ -56,8 +62,15 @@ export const ReportPreviewDialog: React.FC<ReportPreviewDialogProps> = ({
 }) => {
     const reportContentRef = useRef<HTMLDivElement>(null);
     const [isDownloading, setIsDownloading] = useState(false);
+    const [printPrefs, setPrintPrefs] = useState<PrintPreferences>(() =>
+        loadPrintPreferences({
+            paper_size: publicSettings?.print_default_paper_size,
+            margin_preset: publicSettings?.print_default_margin_preset,
+            compact_rows: publicSettings?.print_compact_empty_rows,
+        }),
+    );
 
-    const isLandscape = report?.type === 'RPCI';
+    const isLandscape = report?.type === 'RPCI' || report?.type === 'RSMI';
     const reportTypeLabel = getReportTypeLabel(report?.type);
     const genDate =
         report?.generatedDate ||
@@ -71,15 +84,22 @@ export const ReportPreviewDialog: React.FC<ReportPreviewDialogProps> = ({
     useEffect(() => {
         if (!show || !report) return;
 
-        const config = getCompliancePrintConfig(report.type);
+        const config = getCompliancePrintConfig(report.type, printPrefs);
         applyCompliancePrintStyle(config);
 
         const handleBeforePrint = () => {
+            applyCompliancePrintStyle(getCompliancePrintConfig(report.type, printPrefs));
             document.body.classList.add('printing-compliance');
+            if (printPrefs.compactRows) {
+                document.body.classList.add('print-compact-rows');
+            }
+            if (config.paperSize === 'a5') {
+                document.body.classList.add('print-half-sheet');
+            }
         };
 
         const handleAfterPrint = () => {
-            document.body.classList.remove('printing-compliance');
+            document.body.classList.remove('printing-compliance', 'print-compact-rows', 'print-half-sheet');
         };
 
         window.addEventListener('beforeprint', handleBeforePrint);
@@ -88,14 +108,14 @@ export const ReportPreviewDialog: React.FC<ReportPreviewDialogProps> = ({
         return () => {
             window.removeEventListener('beforeprint', handleBeforePrint);
             window.removeEventListener('afterprint', handleAfterPrint);
-            document.body.classList.remove('printing-compliance');
+            document.body.classList.remove('printing-compliance', 'print-compact-rows', 'print-half-sheet');
         };
-    }, [show, report]);
+    }, [show, report, printPrefs]);
 
     if (!report) return null;
 
     const handlePrint = () => {
-        triggerCompliancePrint(report.type);
+        triggerCompliancePrint(report.type, undefined, printPrefs);
     };
 
     const handleDownload = async () => {
@@ -109,6 +129,7 @@ export const ReportPreviewDialog: React.FC<ReportPreviewDialogProps> = ({
 
         try {
             setIsDownloading(true);
+            const printParams = buildPrintQueryParams(report.type, printPrefs);
             await generateCompliancePdf(paperElement, {
                 id: report.id,
                 type: report.type,
@@ -122,6 +143,10 @@ export const ReportPreviewDialog: React.FC<ReportPreviewDialogProps> = ({
                 startDate: report.startDate || report.start_date,
                 endDate: report.endDate || report.end_date,
                 payload: report.payload,
+                paper_size: String(printParams.paper_size),
+                orientation: String(printParams.orientation),
+                margin_preset: String(printParams.margin_preset),
+                compact_rows: Boolean(printParams.compact_rows),
             });
             notify({ type: 'success', message: 'Report PDF generated. Check your browser downloads.' });
         } catch (error) {
@@ -295,6 +320,14 @@ export const ReportPreviewDialog: React.FC<ReportPreviewDialogProps> = ({
                             </div>
                         </div>
                     </div>
+
+                    {/* Print & Paper Conservation Toolbar */}
+                    <PrintSettingsBar
+                        formType={report.type}
+                        value={printPrefs}
+                        onChange={setPrintPrefs}
+                        showCompactRows
+                    />
 
                     {/* Paper Preview Canvas */}
                     <div

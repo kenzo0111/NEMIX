@@ -426,6 +426,7 @@ export default function IssuanceIndex({
                 defaultApprovedByDesignation={defaultApprovedByDesignation}
                 defaultIssuedBy={defaultIssuedBy}
                 defaultIssuedByDesignation={defaultIssuedByDesignation}
+                printDefaults={systemSettings?.print_defaults}
             />
         </>
     );

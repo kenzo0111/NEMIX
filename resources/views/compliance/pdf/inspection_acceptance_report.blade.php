@@ -4,11 +4,6 @@
 
 @section('styles')
 <style>
-    @page {
-        size: A4 portrait;
-        margin: 8mm;
-    }
-
     .iar-container {
         font-family: 'Times-Roman', 'Times New Roman', Times, serif;
         font-size: 8.5pt;
@@ -89,7 +84,7 @@
     {{-- Main Items Table with Embedded Metadata Header --}}
     @php
         $itemsList = $items ?? [];
-        $targetRows = 8;
+        $targetRows = \App\Support\PrintLayoutConfig::targetRows(8, $printLayout ?? null, 3);
         $paddedItems = array_merge($itemsList, array_fill(0, max(0, $targetRows - count($itemsList)), []));
     @endphp
 

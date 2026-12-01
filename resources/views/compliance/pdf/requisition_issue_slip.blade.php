@@ -4,11 +4,6 @@
 
 @section('styles')
 <style>
-    @page {
-        size: A4 portrait;
-        margin: 8mm;
-    }
-
     .ris-container {
         font-family: 'Times-Roman', 'Times New Roman', Times, serif;
         font-size: 8.5pt;
@@ -78,7 +73,7 @@
 @section('content')
 @php
     $itemsList = $items ?? [];
-    $targetRows = 20;
+    $targetRows = \App\Support\PrintLayoutConfig::targetRows(20, $printLayout ?? null, 4);
     $paddedItems = array_merge($itemsList, array_fill(0, max(0, $targetRows - count($itemsList)), []));
 
     $getNameStyle = function($name, $defaultSize = '8.5pt') {

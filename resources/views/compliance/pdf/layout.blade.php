@@ -1,3 +1,9 @@
+@php
+    $resolvedPrintLayout = $printLayout ?? \App\Support\PrintLayoutConfig::resolve('GENERIC');
+    $pageCssSize = $resolvedPrintLayout['page_css_size'] ?? 'A4 portrait';
+    $marginCss = $resolvedPrintLayout['margin_css'] ?? '8mm';
+    $bodyClasses = $resolvedPrintLayout['body_classes'] ?? 'print-paper-a4 print-margin-standard';
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,8 +12,8 @@
     <title>@yield('title', 'Official Compliance Report')</title>
     <style>
         @page {
-            size: A4 portrait;
-            margin: 8mm;
+            size: {{ $pageCssSize }};
+            margin: {{ $marginCss }};
         }
 
         body {
@@ -32,6 +38,53 @@
             page-break-after: avoid;
         }
 
+        /* Paper-conservation adjustments for Half-Sheet (A5) & Compact Margins */
+        body.print-half-sheet {
+            font-size: 7.2pt;
+            line-height: 1.08;
+        }
+
+        body.print-half-sheet .ris-container,
+        body.print-half-sheet .sc-container,
+        body.print-half-sheet .mr-container,
+        body.print-half-sheet .ics-container,
+        body.print-half-sheet .par-container,
+        body.print-half-sheet .iar-container,
+        body.print-half-sheet .po-container {
+            font-size: 7pt !important;
+            line-height: 1.05 !important;
+        }
+
+        body.print-half-sheet table th,
+        body.print-half-sheet table td {
+            font-size: 6.5pt !important;
+            padding: 0.35mm 0.7mm !important;
+            line-height: 1.05 !important;
+        }
+
+        body.print-half-sheet .empty-row td {
+            height: 2.8mm !important;
+            min-height: 2.8mm !important;
+            padding: 0 0.7mm !important;
+        }
+
+        body.print-half-sheet .sc-appendix,
+        body.print-half-sheet .rsmi-appendix,
+        body.print-half-sheet .rpci-appendix {
+            font-size: 11pt !important;
+        }
+
+        body.print-half-sheet .sc-title,
+        body.print-half-sheet .rsmi-title,
+        body.print-half-sheet .rpci-title {
+            font-size: 9.5pt !important;
+        }
+
+        body.print-margin-compact .empty-row td {
+            height: 3.2mm !important;
+            min-height: 3.2mm !important;
+        }
+
         /* Typography & Utilities */
         .text-center { text-align: center !important; }
         .text-left { text-align: left !important; }
@@ -45,7 +98,7 @@
     </style>
     @yield('styles')
 </head>
-<body>
+<body class="{{ $bodyClasses }}">
     @yield('content')
 </body>
 </html>
