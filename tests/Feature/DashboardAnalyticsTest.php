@@ -25,10 +25,10 @@ class DashboardAnalyticsTest extends TestCase
     {
         parent::setUp();
 
-        Role::firstOrCreate(['name' => 'System Admin']);
+        Role::firstOrCreate(['name' => 'Property Staff']);
 
         $this->admin = User::factory()->create(['is_active' => true]);
-        $this->admin->assignRole('System Admin');
+        $this->admin->assignRole('Property Staff');
 
         $this->supplier = Supplier::create([
             'name' => 'Test Supplier Inc.',

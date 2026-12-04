@@ -25,13 +25,13 @@ class SystemOverviewDashboardTest extends TestCase
     {
         parent::setUp();
 
-        Role::firstOrCreate(['name' => 'System Admin', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'Property Staff', 'guard_name' => 'web']);
 
         $this->admin = User::factory()->create([
-            'email' => 'spmo.admin@ucn.edu.ph',
+            'email' => 'spmo.staff@ucn.edu.ph',
             'is_active' => true,
         ]);
-        $this->admin->assignRole('System Admin');
+        $this->admin->assignRole('Property Staff');
 
         $this->supplier = Supplier::create([
             'name' => 'Advance Paper Corp',
@@ -86,8 +86,6 @@ class SystemOverviewDashboardTest extends TestCase
         $this->item->update(['rfid_tag' => null]);
 
         foreach ([
-            [['System Admin'], true],
-            [['System Administrator'], true],
             [['Property Staff'], true],
             [['Supply Coordinator'], false],
             [['Property Custodian'], false],
@@ -106,13 +104,27 @@ class SystemOverviewDashboardTest extends TestCase
 
             $this->actingAs($user)->get(route('dashboard'))->assertOk()
                 ->assertInertia(function (Assert $page) use ($expected, $user) {
-                    $page->where('showRfidAlert', $expected);
+                    $page->component('Dashboard')
+                        ->where('showRfidAlert', $expected);
                     if ($user->usesCoordinatorInventory()) {
                         $page->missing('rfidSummary');
                     } else {
                         $page->where('rfidSummary.untagged', 1);
                     }
                 });
+        }
+
+        // System Administrators land on the dedicated Admin/SystemDashboard rather than the operational RFID alert strip.
+        foreach (['System Admin', 'System Administrator'] as $adminRole) {
+            $user = User::factory()->create(['is_active' => true]);
+            $user->assignRole(Role::firstOrCreate(['name' => $adminRole, 'guard_name' => 'web']));
+
+            $this->actingAs($user)->get(route('dashboard'))->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('Admin/SystemDashboard')
+                    ->missing('showRfidAlert')
+                    ->missing('rfidSummary')
+                );
         }
     }
 

@@ -19,14 +19,14 @@ class DashboardRecentActivityNormalizationTest extends TestCase
     {
         parent::setUp();
 
-        $adminRole = Role::firstOrCreate(['name' => 'System Admin', 'guard_name' => 'web']);
+        $staffRole = Role::firstOrCreate(['name' => 'Property Staff', 'guard_name' => 'web']);
 
         $this->adminUser = User::factory()->create([
             'name' => 'Dr. Admin Officer',
             'email' => 'spmo.officer@ucn.edu.ph',
             'is_active' => true,
         ]);
-        $this->adminUser->assignRole($adminRole);
+        $this->adminUser->assignRole($staffRole);
     }
 
     public function test_issuance_raw_json_is_normalized_to_human_readable_activity_without_raw_json(): void

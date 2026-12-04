@@ -55,15 +55,15 @@ class InputValidationAndSanitizationTest extends TestCase
     public function test_dashboard_query_parameters_validation(): void
     {
         // Valid query params
-        $validResponse = $this->actingAs($this->admin)->get('/dashboard?chart_filter=monthly&start_date=2026-01-01&end_date=2026-01-31');
+        $validResponse = $this->actingAs($this->user)->get('/dashboard?chart_filter=monthly&start_date=2026-01-01&end_date=2026-01-31');
         $validResponse->assertStatus(200);
 
         // Invalid chart filter
-        $invalidResponse = $this->actingAs($this->admin)->get('/dashboard?chart_filter=invalid_filter');
+        $invalidResponse = $this->actingAs($this->user)->get('/dashboard?chart_filter=invalid_filter');
         $invalidResponse->assertSessionHasErrors(['chart_filter']);
 
         // Invalid date format
-        $invalidDateResponse = $this->actingAs($this->admin)->get('/dashboard?start_date=not-a-date');
+        $invalidDateResponse = $this->actingAs($this->user)->get('/dashboard?start_date=not-a-date');
         $invalidDateResponse->assertSessionHasErrors(['start_date']);
     }
 

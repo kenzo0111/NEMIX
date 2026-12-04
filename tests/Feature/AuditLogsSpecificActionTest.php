@@ -253,14 +253,28 @@ class AuditLogsSpecificActionTest extends TestCase
             'status' => 'Available',
         ]);
 
-        $response = $this->actingAs($this->adminUser)->get('/dashboard');
+        $staffRole = Role::firstOrCreate(['name' => 'Property Staff']);
+        $staffUser = User::factory()->create([
+            'name' => 'Test Property Staff',
+            'email' => 'staff@audit-test.com',
+            'is_active' => true,
+        ]);
+        $staffUser->assignRole($staffRole);
+
+        $response = $this->actingAs($staffUser)->get('/dashboard');
         $response->assertStatus(200);
 
         $logs = $response->viewData('page')['props']['auditLogs'];
         $this->assertNotEmpty($logs);
-        
+
         $actions = collect($logs)->pluck('action')->all();
         $this->assertContains('Added Inventory Item', $actions);
+
+        $adminResponse = $this->actingAs($this->adminUser)->get('/dashboard');
+        $adminResponse->assertStatus(200);
+        $this->assertSame('Admin/SystemDashboard', $adminResponse->viewData('page')['component']);
+        $adminActions = collect($adminResponse->viewData('page')['props']['recentAdminActivity'])->pluck('action')->all();
+        $this->assertContains('Added Inventory Item', $adminActions);
     }
 
     public function test_manage_transactions_endpoint_returns_specific_audit_actions(): void
