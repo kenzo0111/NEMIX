@@ -11,8 +11,7 @@ import { DashboardPageProps } from './types';
 import OperationalAlertStrip from './Components/OperationalAlertStrip';
 import SystemSummary from './Components/SystemSummary';
 import InventoryMovementOverview from './Components/InventoryMovementOverview';
-import RecentReceiving from './Components/RecentReceiving';
-import RecentIssuance from './Components/RecentIssuance';
+import RecentOperationsCard from './Components/RecentOperationsCard';
 import CriticalStockOverview from './Components/CriticalStockOverview';
 import RfidOverview from './Components/RfidOverview';
 import SupplierStatusCard from './Components/SupplierStatusCard';
@@ -163,10 +162,12 @@ export default function DashboardIndex({
                                         />
                                     </div>
 
-                                    {/* Recent Operations: Stacked 4-row compact cards */}
-                                    <div className="lg:col-span-5 xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-                                        <RecentReceiving receivings={recentReceiving} />
-                                        <RecentIssuance issuances={recentIssuance} />
+                                    {/* Recent Operations: Single tabbed card (Receiving | Issuance) */}
+                                    <div className="lg:col-span-5 xl:col-span-4 flex flex-col">
+                                        <RecentOperationsCard
+                                            receivings={recentReceiving}
+                                            issuances={recentIssuance}
+                                        />
                                     </div>
                                 </div>
 
@@ -198,12 +199,15 @@ export default function DashboardIndex({
                             )}
 
                             {/* ========================================================================= */}
-                            {/* TIER 4: AUDIT / SUPPORTING ACTIVITY (Compact Low-Profile Feed)           */}
+                            {/* TIER 4: AUDIT / SUPPORTING ACTIVITY (Collapsible Low-Profile Feed)       */}
                             {/* ========================================================================= */}
                             <section aria-label="Recent System Activity">
                                 <RecentSystemActivity
                                     activities={activeRecentActivity}
                                     canViewAllActivity={canViewAuditTrails}
+                                    collapsible
+                                    defaultExpanded={false}
+                                    excludeLedgerDuplicates
                                 />
                             </section>
                         </DashboardContent>
