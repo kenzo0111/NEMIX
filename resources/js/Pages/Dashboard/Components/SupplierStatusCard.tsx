@@ -35,7 +35,7 @@ export default function SupplierStatusCard({ summary, className = '' }: Supplier
                 {/* Compact Grid Summary */}
                 <div className="grid grid-cols-3 gap-2 py-0.5 text-center">
                     <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-lg p-2 sm:p-2.5">
-                        <span className="text-sm font-semibold text-slate-600 dark:text-slate-400 normal-case tracking-normal block">
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 normal-case tracking-normal block">
                             Active
                         </span>
                         <span className="text-base font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 mt-0.5 block truncate">
@@ -43,7 +43,7 @@ export default function SupplierStatusCard({ summary, className = '' }: Supplier
                         </span>
                     </div>
                     <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-lg p-2 sm:p-2.5">
-                        <span className="text-sm font-semibold text-slate-600 dark:text-slate-400 normal-case tracking-normal block">
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 normal-case tracking-normal block">
                             Pending
                         </span>
                         <span className="text-base font-semibold tabular-nums text-amber-700 dark:text-amber-400 mt-0.5 block truncate">
@@ -51,8 +51,8 @@ export default function SupplierStatusCard({ summary, className = '' }: Supplier
                         </span>
                     </div>
                     <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-lg p-2 sm:p-2.5">
-                        <span className="text-sm font-semibold text-slate-600 dark:text-slate-400 normal-case tracking-normal block">
-                            Blacklist
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 normal-case tracking-normal block">
+                            Blacklisted
                         </span>
                         <span className="text-base font-semibold tabular-nums text-slate-700 dark:text-slate-300 mt-0.5 block truncate">
                             {blacklisted}
@@ -61,7 +61,7 @@ export default function SupplierStatusCard({ summary, className = '' }: Supplier
                 </div>
 
                 {/* Subtle description */}
-                <p className="leading-relaxed text-sm text-slate-500 dark:text-slate-400 mt-2 truncate">
+                <p className="leading-relaxed text-xs text-slate-500 dark:text-slate-400 mt-2 truncate">
                     {active} verified active vendors on official registry.
                 </p>
             </div>

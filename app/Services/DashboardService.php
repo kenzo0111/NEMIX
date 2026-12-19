@@ -31,19 +31,30 @@ class DashboardService
             ? (int) \Modules\Inventory\Models\Item::count()
             : 0;
 
+        $manilaNow = now('Asia/Manila');
+        $monthStart = $manilaNow->copy()->startOfMonth()->toDateString();
+        $monthEnd = $manilaNow->copy()->endOfMonth()->toDateString();
+
         $itemsIssuedMtd = class_exists(\Modules\Inventory\Models\Issuance::class)
-            ? (int) \Modules\Inventory\Models\Issuance::whereMonth('created_at', now()->month)
-                ->whereYear('created_at', now()->year)
+            ? (int) \Modules\Inventory\Models\Issuance::whereBetween('date_issued', [$monthStart, $monthEnd])
                 ->sum('quantity')
             : 0;
 
         $totalRisIssuedCount = class_exists(\Modules\Inventory\Models\Issuance::class)
-            ? (int) DB::table(DB::raw('(select distinct recipient, date_issued, status, issued_by, created_at from issuances) as distinct_issuances'))->count()
+            ? (int) DB::table(DB::raw('(select distinct recipient, date_issued, status, issued_by, created_at from issuances where deleted_at is null) as distinct_issuances'))->count()
             : 0;
+
+        $criticalCutoff = \Modules\Inventory\Services\InventoryPolicy::criticalThreshold();
+        $lowCutoff = \Modules\Inventory\Services\InventoryPolicy::lowThreshold();
 
         $criticalAlertsCount = class_exists(\Modules\Inventory\Models\Item::class)
             ? (int) \Modules\Inventory\Models\Item::where('stock', '>', 0)
-                ->where('stock', '<=', \Modules\Inventory\Services\InventoryPolicy::criticalThreshold())->count()
+                ->where('stock', '<=', $criticalCutoff)->count()
+            : 0;
+
+        $lowStockCount = class_exists(\Modules\Inventory\Models\Item::class)
+            ? (int) \Modules\Inventory\Models\Item::where('stock', '>', $criticalCutoff)
+                ->where('stock', '<=', $lowCutoff)->count()
             : 0;
 
         $unserviceableCount = class_exists(\Modules\Inventory\Models\Item::class)
@@ -55,9 +66,11 @@ class DashboardService
         return [
             'summary' => [
                 'total_inventory_value' => $totalInventoryValue,
-                'available_items' => $activeInventoryItems > 0 ? $activeInventoryItems : $totalItemsCount,
+                'available_items' => $activeInventoryItems,
                 'issued_this_month' => $itemsIssuedMtd,
                 'critical_stock' => $criticalAlertsCount,
+                'low_stock' => $lowStockCount,
+                'out_of_stock' => $unserviceableCount,
                 'unserviceable' => $unserviceableCount,
             ],
             // Preserved for backward compatibility with existing tests and modules
@@ -88,26 +101,50 @@ class DashboardService
             : 0;
 
         if (class_exists(\Modules\Inventory\Models\Receiving::class) && class_exists(\Modules\Inventory\Models\Issuance::class)) {
+            // Load compact daily aggregates in 2 queries total (database-agnostic across SQLite/MySQL)
+            $receivingsByDate = \Modules\Inventory\Models\Receiving::query()
+                ->selectRaw('date_received as dt, SUM(quantity) as total')
+                ->groupBy('date_received')
+                ->get()
+                ->mapWithKeys(fn ($row) => [Carbon::parse($row->dt)->toDateString() => (int) $row->total])
+                ->all();
+
+            $issuancesByDate = \Modules\Inventory\Models\Issuance::query()
+                ->selectRaw('date_issued as dt, SUM(quantity) as total')
+                ->groupBy('date_issued')
+                ->get()
+                ->mapWithKeys(fn ($row) => [Carbon::parse($row->dt)->toDateString() => (int) $row->total])
+                ->all();
+
+            $sumBetween = static function (array $map, string $start, string $end): int {
+                $sum = 0;
+                foreach ($map as $date => $qty) {
+                    if ($date >= $start && $date <= $end) {
+                        $sum += $qty;
+                    }
+                }
+                return $sum;
+            };
+
+            $sumSince = static function (array $map, string $start): int {
+                $sum = 0;
+                foreach ($map as $date => $qty) {
+                    if ($date >= $start) {
+                        $sum += $qty;
+                    }
+                }
+                return $sum;
+            };
+
             // Monthly view: last 6 months
             for ($i = 5; $i >= 0; $i--) {
                 $monthDate = now()->subMonths($i);
-                $startOfMonth = $monthDate->copy()->startOfMonth();
-                $endOfMonth = $monthDate->copy()->endOfMonth();
+                $startStr = $monthDate->copy()->startOfMonth()->toDateString();
+                $endStr = $monthDate->copy()->endOfMonth()->toDateString();
 
-                $stockIn = (int) \Modules\Inventory\Models\Receiving::whereBetween('date_received', [
-                    $startOfMonth->toDateString(),
-                    $endOfMonth->toDateString(),
-                ])->sum('quantity');
-
-                $risIssued = (int) \Modules\Inventory\Models\Issuance::whereBetween('date_issued', [
-                    $startOfMonth->toDateString(),
-                    $endOfMonth->toDateString(),
-                ])->sum('quantity');
-
-                $receivingsSince = (int) \Modules\Inventory\Models\Receiving::where('date_received', '>=', $startOfMonth->toDateString())->sum('quantity');
-                $issuancesSince = (int) \Modules\Inventory\Models\Issuance::where('date_issued', '>=', $startOfMonth->toDateString())->sum('quantity');
-
-                $starting = max(0, $currentTotalStock - $receivingsSince + $issuancesSince);
+                $stockIn = $sumBetween($receivingsByDate, $startStr, $endStr);
+                $risIssued = $sumBetween($issuancesByDate, $startStr, $endStr);
+                $starting = max(0, $currentTotalStock - $sumSince($receivingsByDate, $startStr) + $sumSince($issuancesByDate, $startStr));
 
                 $chartData['monthly'][] = [
                     'label' => $monthDate->format('M Y'),
@@ -120,27 +157,15 @@ class DashboardService
             // Yearly view: last 5 years
             for ($i = 4; $i >= 0; $i--) {
                 $yearDate = now()->subYears($i);
-                $year = $yearDate->year;
-                $startOfYear = $yearDate->copy()->startOfYear();
-                $endOfYear = $yearDate->copy()->endOfYear();
+                $startStr = $yearDate->copy()->startOfYear()->toDateString();
+                $endStr = $yearDate->copy()->endOfYear()->toDateString();
 
-                $stockIn = (int) \Modules\Inventory\Models\Receiving::whereBetween('date_received', [
-                    $startOfYear->toDateString(),
-                    $endOfYear->toDateString(),
-                ])->sum('quantity');
-
-                $risIssued = (int) \Modules\Inventory\Models\Issuance::whereBetween('date_issued', [
-                    $startOfYear->toDateString(),
-                    $endOfYear->toDateString(),
-                ])->sum('quantity');
-
-                $receivingsSince = (int) \Modules\Inventory\Models\Receiving::where('date_received', '>=', $startOfYear->toDateString())->sum('quantity');
-                $issuancesSince = (int) \Modules\Inventory\Models\Issuance::where('date_issued', '>=', $startOfYear->toDateString())->sum('quantity');
-
-                $starting = max(0, $currentTotalStock - $receivingsSince + $issuancesSince);
+                $stockIn = $sumBetween($receivingsByDate, $startStr, $endStr);
+                $risIssued = $sumBetween($issuancesByDate, $startStr, $endStr);
+                $starting = max(0, $currentTotalStock - $sumSince($receivingsByDate, $startStr) + $sumSince($issuancesByDate, $startStr));
 
                 $chartData['yearly'][] = [
-                    'label' => (string) $year,
+                    'label' => (string) $yearDate->year,
                     'starting' => $starting,
                     'stockIn' => $stockIn,
                     'risIssued' => $risIssued,
@@ -156,13 +181,10 @@ class DashboardService
                 if ($daysDiff <= 31) {
                     $period = CarbonPeriod::create($start, '1 day', $end);
                     foreach ($period as $dt) {
-                        $stockIn = (int) \Modules\Inventory\Models\Receiving::whereDate('date_received', $dt->toDateString())->sum('quantity');
-                        $risIssued = (int) \Modules\Inventory\Models\Issuance::whereDate('date_issued', $dt->toDateString())->sum('quantity');
-
-                        $receivingsSince = (int) \Modules\Inventory\Models\Receiving::where('date_received', '>=', $dt->toDateString())->sum('quantity');
-                        $issuancesSince = (int) \Modules\Inventory\Models\Issuance::where('date_issued', '>=', $dt->toDateString())->sum('quantity');
-
-                        $starting = max(0, $currentTotalStock - $receivingsSince + $issuancesSince);
+                        $dayStr = $dt->toDateString();
+                        $stockIn = $receivingsByDate[$dayStr] ?? 0;
+                        $risIssued = $issuancesByDate[$dayStr] ?? 0;
+                        $starting = max(0, $currentTotalStock - $sumSince($receivingsByDate, $dayStr) + $sumSince($issuancesByDate, $dayStr));
 
                         $chartData['custom'][] = [
                             'label' => $dt->format('M d'),
@@ -174,23 +196,11 @@ class DashboardService
                 } else {
                     $period = CarbonPeriod::create($start->copy()->startOfMonth(), '1 month', $end->copy()->endOfMonth());
                     foreach ($period as $dt) {
-                        $startOfMonth = $dt->copy()->startOfMonth();
-                        $endOfMonth = $dt->copy()->endOfMonth();
-
-                        $stockIn = (int) \Modules\Inventory\Models\Receiving::whereBetween('date_received', [
-                            $startOfMonth->toDateString(),
-                            $endOfMonth->toDateString(),
-                        ])->sum('quantity');
-
-                        $risIssued = (int) \Modules\Inventory\Models\Issuance::whereBetween('date_issued', [
-                            $startOfMonth->toDateString(),
-                            $endOfMonth->toDateString(),
-                        ])->sum('quantity');
-
-                        $receivingsSince = (int) \Modules\Inventory\Models\Receiving::where('date_received', '>=', $startOfMonth->toDateString())->sum('quantity');
-                        $issuancesSince = (int) \Modules\Inventory\Models\Issuance::where('date_issued', '>=', $startOfMonth->toDateString())->sum('quantity');
-
-                        $starting = max(0, $currentTotalStock - $receivingsSince + $issuancesSince);
+                        $startStr = $dt->copy()->startOfMonth()->toDateString();
+                        $endStr = $dt->copy()->endOfMonth()->toDateString();
+                        $stockIn = $sumBetween($receivingsByDate, $startStr, $endStr);
+                        $risIssued = $sumBetween($issuancesByDate, $startStr, $endStr);
+                        $starting = max(0, $currentTotalStock - $sumSince($receivingsByDate, $startStr) + $sumSince($issuancesByDate, $startStr));
 
                         $chartData['custom'][] = [
                             'label' => $dt->format('M Y'),
@@ -209,7 +219,6 @@ class DashboardService
         $totalReceived = collect($activeSet)->sum('stockIn');
         $totalIssued = collect($activeSet)->sum('risIssued');
         $startingBalance = !empty($activeSet) ? ($activeSet[0]['starting'] ?? 0) : 0;
-        $endingBalance = max(0, $startingBalance + $totalReceived - $totalIssued);
 
         return [
             'chartData' => $chartData,
@@ -218,7 +227,7 @@ class DashboardService
                 'received' => $totalReceived,
                 'issued' => $totalIssued,
                 'starting_balance' => $startingBalance,
-                'ending_balance' => $currentTotalStock > 0 ? $currentTotalStock : $endingBalance,
+                'ending_balance' => $currentTotalStock,
             ],
             'chartLabels' => collect($activeSet)->pluck('label')->all(),
             'stockInData' => collect($activeSet)->pluck('stockIn')->all(),
@@ -241,15 +250,20 @@ class DashboardService
             ->take($limit)
             ->get()
             ->map(function ($r) {
-                $receivedDate = $r->date_received ?? $r->created_at;
+                $receivedDate = $r->date_received;
+                $recordedAt = $r->created_at;
                 return [
                     'id' => $r->id,
                     'item_name' => $r->item?->name ?? 'Inventory Stock',
                     'quantity' => (int) $r->quantity,
                     'unit' => $r->item?->unit_of_issue ?? 'Units',
                     'supplier' => $r->supplier?->name ?? 'Unassigned Supplier',
-                    'received_at' => $receivedDate ? $receivedDate->timezone('Asia/Manila')->diffForHumans() : 'Recently',
-                    'received_at_formatted' => $receivedDate ? $receivedDate->timezone('Asia/Manila')->format('M d, Y • h:i A') : '',
+                    'received_at' => $receivedDate
+                        ? $receivedDate->format('M d, Y')
+                        : ($recordedAt ? $recordedAt->timezone('Asia/Manila')->diffForHumans() : 'Recently'),
+                    'received_at_formatted' => $recordedAt
+                        ? $recordedAt->timezone('Asia/Manila')->format('M d, Y • h:i A')
+                        : ($receivedDate ? $receivedDate->format('M d, Y') : ''),
                     'received_by' => $r->creator?->name ?? 'Property Staff',
                 ];
             })
@@ -343,17 +357,22 @@ class DashboardService
             ->take($limit)
             ->get()
             ->map(function ($i) {
-                $issuedDate = $i->date_issued ?? $i->created_at;
+                $issuedDate = $i->date_issued;
+                $recordedAt = $i->created_at;
                 return [
                     'id' => $i->id,
                     'ris_number' => $i->ris_number ?: ('RIS-' . str_pad((string)$i->id, 5, '0', STR_PAD_LEFT)),
                     'item_name' => $i->item?->name ?? 'Assorted Supplies',
                     'recipient' => $i->recipient ?: 'Department Staff',
                     'department' => $i->department ?: 'Academic / Admin Unit',
-                    'total_items' => (int) ($i->quantity ?: 1),
+                    'total_items' => (int) ($i->quantity ?? 0),
                     'unit' => $i->item?->unit_of_issue ?? 'Units',
-                    'issued_at' => $issuedDate ? $issuedDate->timezone('Asia/Manila')->diffForHumans() : 'Recently',
-                    'issued_at_formatted' => $issuedDate ? $issuedDate->timezone('Asia/Manila')->format('M d, Y • h:i A') : '',
+                    'issued_at' => $issuedDate
+                        ? $issuedDate->format('M d, Y')
+                        : ($recordedAt ? $recordedAt->timezone('Asia/Manila')->diffForHumans() : 'Recently'),
+                    'issued_at_formatted' => $recordedAt
+                        ? $recordedAt->timezone('Asia/Manila')->format('M d, Y • h:i A')
+                        : ($issuedDate ? $issuedDate->format('M d, Y') : ''),
                     'issued_by' => $i->issuer?->name ?? 'Supply Officer',
                     'status' => $i->status ?: 'Issued',
                 ];

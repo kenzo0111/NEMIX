@@ -7,6 +7,8 @@ export interface DashboardSummary {
     available_items: number;
     issued_this_month: number;
     critical_stock: number;
+    low_stock?: number;
+    out_of_stock?: number;
     unserviceable: number;
 }
 

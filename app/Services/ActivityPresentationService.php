@@ -99,6 +99,20 @@ class ActivityPresentationService
               });
         });
 
+        // Scope out governance/admin-only events for users without access-control or system-settings permissions
+        if ($user && method_exists($user, 'isSystemAdmin') && ! $user->isSystemAdmin()) {
+            $canSeeAdminModules = \App\Services\AccessControl\PermissionResolver::hasPermission($user, 'route:access-control.staffs')
+                || \App\Services\AccessControl\PermissionResolver::hasPermission($user, 'route:access-control.role-permission')
+                || \App\Services\AccessControl\PermissionResolver::hasPermission($user, 'route:system.settings.index');
+
+            if (! $canSeeAdminModules) {
+                $query->where(function ($q) {
+                    $q->whereNull('module')
+                      ->orWhereNotIn('module', ['Access Control', 'Administration', 'System Settings', 'Users', 'Roles']);
+                });
+            }
+        }
+
         // Pull candidate records to permit group deduplication
         $candidateTrails = $query->latest('created_at')
             ->take(max($limit * 4, 30))

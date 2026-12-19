@@ -1,7 +1,7 @@
 import PageHeader from '@/Components/PageHeader';
 import DashboardContent from '@/Layouts/DashboardContent';
 import React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { getSidebarModules } from '@/utils/sidebarConfig';
 import { DashboardPageProps } from './types';
@@ -57,6 +57,14 @@ export default function DashboardIndex({
         .filter((role): role is string => typeof role === 'string')
         .some((role) => ['inventory staff', 'spmo personnel'].includes(role.trim().toLowerCase()));
 
+    const caps = auth.capabilities;
+    const canViewRfid = caps ? Boolean(caps.rfid?.view) : true;
+    const canViewSuppliers = caps ? Boolean(caps.suppliers?.view) : true;
+    const canViewReports = caps ? Boolean(caps.compliance?.reports) : true;
+    const canViewAnalytics = caps ? Boolean(caps.compliance?.analytics) : true;
+    const canViewAuditTrails = caps ? Boolean(caps.audit?.transactions) : true;
+    const hasTier3Cards = canViewRfid || canViewSuppliers || canViewReports;
+
     return (
         <>
             <Head title="Dashboard" />
@@ -86,10 +94,10 @@ export default function DashboardIndex({
                             <PageHeader embedded title={isInventoryStaff ? "Inventory Overview" : "Supply Overview"} description="Monitor stock levels, receiving, issuance, and supply activity across the system." />
                             {/* Operational Alert Banner (e.g. Missing RFIDs / Supplier accreditation notices) */}
                             <OperationalAlertStrip
-                                showRfidAlert={showRfidAlert}
+                                showRfidAlert={showRfidAlert && canViewRfid}
+                                showSupplierAlert={canViewSuppliers}
                                 untaggedRfidCount={untaggedRfid}
                                 pendingSupplierCount={pendingSuppliers}
-                                criticalStockCount={criticalCount}
                             />
 
                             {/* ========================================================================= */}
@@ -113,6 +121,7 @@ export default function DashboardIndex({
                                             movement={activeMovement}
                                             movementSummary={movementSummary}
                                             currentFilter={filters?.chartFilter}
+                                            canViewAnalytics={canViewAnalytics}
                                         />
                                     </div>
 
@@ -132,19 +141,24 @@ export default function DashboardIndex({
                             {/* ========================================================================= */}
                             {/* TIER 3: ADMINISTRATIVE STATUS (Matched Height 3-Column Row)              */}
                             {/* ========================================================================= */}
-                            <section aria-label="Administrative Status">
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-                                    <RfidOverview rfidSummary={rfidSummary} />
-                                    <SupplierStatusCard summary={supplierSummary} />
-                                    <ComplianceStatusCard summary={complianceSummary} />
-                                </div>
-                            </section>
+                            {hasTier3Cards && (
+                                <section aria-label="Administrative Status">
+                                    <div className={`grid grid-cols-1 gap-4 items-stretch ${[canViewRfid, canViewSuppliers, canViewReports].filter(Boolean).length === 3 ? 'md:grid-cols-3' : [canViewRfid, canViewSuppliers, canViewReports].filter(Boolean).length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-1'}`}>
+                                        {canViewRfid && <RfidOverview rfidSummary={rfidSummary} />}
+                                        {canViewSuppliers && <SupplierStatusCard summary={supplierSummary} />}
+                                        {canViewReports && <ComplianceStatusCard summary={complianceSummary} />}
+                                    </div>
+                                </section>
+                            )}
 
                             {/* ========================================================================= */}
                             {/* TIER 4: AUDIT / SUPPORTING ACTIVITY (Compact Low-Profile Feed)           */}
                             {/* ========================================================================= */}
                             <section aria-label="Recent System Activity">
-                                <RecentSystemActivity activities={activeRecentActivity} />
+                                <RecentSystemActivity
+                                    activities={activeRecentActivity}
+                                    canViewAllActivity={canViewAuditTrails}
+                                />
                             </section>
                         </DashboardContent>
                     </>

@@ -35,18 +35,18 @@ export default function RfidOverview({ rfidSummary, className = '' }: RfidOvervi
                 {/* Compact Stats Row */}
                 <div className="grid grid-cols-2 gap-2.5 py-0.5">
                     <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-lg p-2 sm:p-2.5">
-                        <span className="text-sm font-semibold normal-case tracking-normal text-slate-500 dark:text-slate-400 block">
+                        <span className="text-xs font-semibold normal-case tracking-normal text-slate-500 dark:text-slate-400 block">
                             Tagged
                         </span>
                         <span className="text-base font-semibold tabular-nums text-slate-900 dark:text-slate-100 mt-0.5 block truncate">
                             {tagged.toLocaleString('en-PH')}
-                            <span className="text-sm font-normal text-slate-500 dark:text-slate-400 ml-1">/ {total.toLocaleString('en-PH')}</span>
+                            <span className="text-xs font-normal text-slate-500 dark:text-slate-400 ml-1">/ {total.toLocaleString('en-PH')}</span>
                         </span>
                     </div>
 
                     <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-lg p-2 sm:p-2.5">
-                        <span className="text-sm font-semibold normal-case tracking-normal text-slate-500 dark:text-slate-400 block">
-                            Without Tag
+                        <span className="text-xs font-semibold normal-case tracking-normal text-slate-500 dark:text-slate-400 block">
+                            Untagged
                         </span>
                         <span className="text-base font-semibold tabular-nums text-slate-900 dark:text-slate-100 mt-0.5 block truncate">
                             {untagged.toLocaleString('en-PH')}
@@ -65,7 +65,7 @@ export default function RfidOverview({ rfidSummary, className = '' }: RfidOvervi
                 </div>
 
                 {/* Subtle description */}
-                <p className="leading-relaxed text-sm text-slate-500 dark:text-slate-400 mt-2 truncate">
+                <p className="leading-relaxed text-xs text-slate-500 dark:text-slate-400 mt-2 truncate">
                     Optional RFID tagging · {tagged} of {total} inventory items tagged.
                 </p>
             </div>

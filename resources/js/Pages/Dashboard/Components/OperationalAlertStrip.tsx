@@ -1,25 +1,26 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
-import { Radio, ArrowRight, FileText, AlertTriangle } from 'lucide-react';
+import { Radio, ArrowRight, FileText } from 'lucide-react';
 import StatusBadge from '@/Components/ui/status-badge';
 
 interface OperationalAlertStripProps {
     showRfidAlert?: boolean;
+    showSupplierAlert?: boolean;
     untaggedRfidCount?: number;
     pendingSupplierCount?: number;
-    criticalStockCount?: number;
     className?: string;
 }
 
 export default function OperationalAlertStrip({
     showRfidAlert = false,
+    showSupplierAlert = true,
     untaggedRfidCount = 0,
     pendingSupplierCount = 0,
-    criticalStockCount = 0,
     className = '',
 }: OperationalAlertStripProps) {
     const hasRfidAlert = showRfidAlert && untaggedRfidCount > 0;
-    const hasAlerts = hasRfidAlert || pendingSupplierCount > 0;
+    const hasSupplierAlert = showSupplierAlert && pendingSupplierCount > 0;
+    const hasAlerts = hasRfidAlert || hasSupplierAlert;
 
     if (!hasAlerts) {
         return null;
@@ -39,7 +40,7 @@ export default function OperationalAlertStrip({
                                 <StatusBadge tone="warning">
                                     Optional RFID Tagging
                                 </StatusBadge>
-                                <span className="text-sm font-semibold text-amber-950 dark:text-amber-200 truncate">
+                                <span className="text-sm font-semibold text-amber-950 dark:text-amber-200">
                                     {untaggedRfidCount} {untaggedRfidCount === 1 ? 'item is' : 'items are'} managed without RFID tags. Tagging is optional.
                                 </span>
                             </div>
@@ -57,7 +58,7 @@ export default function OperationalAlertStrip({
             )}
 
             {/* 2. Pending Supplier Registrations/Renewals */}
-            {pendingSupplierCount > 0 && (
+            {hasSupplierAlert && (
                 <div className="bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <div className="p-1 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-300 shrink-0">
@@ -68,7 +69,7 @@ export default function OperationalAlertStrip({
                                 <StatusBadge tone="neutral">
                                     Supplier Notice
                                 </StatusBadge>
-                                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                                     {pendingSupplierCount} supplier {pendingSupplierCount === 1 ? 'application requires' : 'applications require'} accreditation review
                                 </span>
                             </div>

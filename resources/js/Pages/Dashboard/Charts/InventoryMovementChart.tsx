@@ -52,29 +52,40 @@ export default function InventoryMovementChart({ data }: InventoryMovementChartP
 
     if (data.length === 0) {
         return (
-            <div className="h-64 flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-lg">
+            <div className="flex-1 min-h-[260px] flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-lg">
                 <p className="leading-relaxed text-sm font-medium">No inventory movement recorded for this period.</p>
             </div>
         );
     }
 
     return (
-        <ChartContainer config={activeConfig} className="h-44 sm:h-48 lg:h-52 w-full aspect-auto">
-            <ComposedChart data={chartData} margin={{ top: 8, right: 10, left: -10, bottom: 0 }}>
+        <ChartContainer config={activeConfig} className="min-h-[260px] h-full w-full aspect-auto">
+            <ComposedChart data={chartData} margin={{ top: 8, right: 4, left: -12, bottom: 0 }}>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--chart-grid)" />
                 <XAxis
                     dataKey="label"
                     tickLine={false}
                     axisLine={false}
-                    tickMargin={6}
-                    tick={{ fill: 'var(--chart-tick)', fontSize: 14, fontWeight: 600 }}
+                    tickMargin={8}
+                    tick={{ fill: 'var(--chart-tick)', fontSize: 12, fontWeight: 500 }}
                 />
                 <YAxis
-                    width={50}
+                    yAxisId="movement"
+                    width={46}
                     tickLine={false}
                     axisLine={false}
                     tickMargin={6}
-                    tick={{ fill: 'var(--chart-tick-muted)', fontSize: 14, fontWeight: 500 }}
+                    tick={{ fill: 'var(--chart-tick-muted)', fontSize: 12, fontWeight: 500 }}
+                    tickFormatter={(val) => Number(val).toLocaleString('en-PH')}
+                />
+                <YAxis
+                    yAxisId="balance"
+                    orientation="right"
+                    width={48}
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={6}
+                    tick={{ fill: 'var(--chart-tick-muted)', fontSize: 12, fontWeight: 500 }}
                     tickFormatter={(val) => Number(val).toLocaleString('en-PH')}
                 />
                 <ChartTooltip
@@ -86,18 +97,21 @@ export default function InventoryMovementChart({ data }: InventoryMovementChartP
                     }
                 />
                 <Bar
+                    yAxisId="movement"
                     dataKey="stockIn"
                     fill="var(--color-stockIn)"
                     radius={[4, 4, 0, 0]}
                     maxBarSize={28}
                 />
                 <Bar
+                    yAxisId="movement"
                     dataKey="risIssued"
                     fill="var(--color-risIssued)"
                     radius={[4, 4, 0, 0]}
                     maxBarSize={28}
                 />
                 <Line
+                    yAxisId="balance"
                     type="monotone"
                     dataKey="balance"
                     stroke="var(--color-balance)"

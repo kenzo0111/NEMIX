@@ -7,10 +7,15 @@ import { History, ArrowRight } from 'lucide-react';
 
 interface RecentSystemActivityProps {
     activities?: RecentActivity[];
+    canViewAllActivity?: boolean;
     className?: string;
 }
 
-export default function RecentSystemActivity({ activities = [], className = '' }: RecentSystemActivityProps) {
+export default function RecentSystemActivity({
+    activities = [],
+    canViewAllActivity = true,
+    className = '',
+}: RecentSystemActivityProps) {
     const { isCoordinator } = useDashboardScope();
     // Filter out routine authentication/session noise (login, logout, session creation)
     const businessActivities = (activities || []).filter((act: any) => {
@@ -83,13 +88,13 @@ export default function RecentSystemActivity({ activities = [], className = '' }
                             return (
                                 <div
                                     key={act.id ?? idx}
-                                    className="py-2 flex flex-col justify-between gap-0.5 group min-w-0 w-full"
+                                    className="py-2 flex flex-col justify-between gap-0.5 min-w-0 w-full"
                                 >
                                     {/* LINE 1: Main Activity Title + Optional Business Reference */}
                                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
                                         <span
                                             className={`text-sm font-semibold tracking-tight ${isDestructiveOrFailed
-    ? "text-red-700 dark:text-red-400" : "text-slate-900 dark:text-slate-100 group-hover:text-red-900 dark:group-hover:text-red-400 transition-colors"}`}
+                                                ? "text-red-700 dark:text-red-400" : "text-slate-900 dark:text-slate-100"}`}
                                         >
                                             {act.title}
                                         </span>
@@ -116,13 +121,13 @@ export default function RecentSystemActivity({ activities = [], className = '' }
                                     )}
 
                                     {/* LINE 3: Metadata Line (Module • Time • Actor) */}
-                                    <div className="flex flex-wrap items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 pt-0.5 min-w-0">
+                                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 pt-0.5 min-w-0">
                                         <span className="font-medium text-slate-500 dark:text-slate-400">{act.module}</span>
-                                        <span className="text-slate-300 dark:text-slate-700">•</span>
+                                        <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">•</span>
                                         <span>{act.time || act.timestamp || 'Recently'}</span>
                                         {act.actor?.name && (
                                             <>
-                                                <span className="text-slate-300 dark:text-slate-700">•</span>
+                                                <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">•</span>
                                                 <span className="text-slate-500 dark:text-slate-400">{act.actor.name}</span>
                                             </>
                                         )}
@@ -135,15 +140,17 @@ export default function RecentSystemActivity({ activities = [], className = '' }
             </div>
 
             {/* Standardized Secondary Action */}
-            <div className="pt-2 mt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
-                <Link
-                    href={isCoordinator ? route('coordinator.inventory.index', { tab: 'history' }) : route('audit-logs.transaction-trails')}
-                    className="text-sm font-medium text-red-950 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 transition-colors inline-flex items-center gap-1 shrink-0"
-                >
-                    <span>View All Activity</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-            </div>
+            {(isCoordinator || canViewAllActivity) && (
+                <div className="pt-2 mt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                    <Link
+                        href={isCoordinator ? route('coordinator.inventory.index', { tab: 'history' }) : route('audit-logs.transaction-trails')}
+                        className="text-sm font-medium text-red-950 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 transition-colors inline-flex items-center gap-1 shrink-0"
+                    >
+                        <span>View All Activity</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                </div>
+            )}
         </div>
     );
 }

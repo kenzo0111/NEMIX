@@ -40,15 +40,15 @@ export default function RecentIssuance({ issuances = [], className = '' }: Recen
                             ) : 'General Dispersal';
 
                             return (
-                                <div key={iss.id} className="py-2 flex items-center justify-between gap-3 group">
+                                <div key={iss.id} className="py-2 flex items-center justify-between gap-3">
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-1.5">
-                                            <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100 group-hover:text-red-900 dark:group-hover:text-red-400 transition-colors">
+                                            <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                                                 {isCoordinator ? iss.ris_number : formatRisNumber(iss.ris_number)}
                                             </span>
                                         </div>
                                         <p
-                                            className="leading-relaxed text-sm text-slate-500 dark:text-slate-400 truncate mt-1 pr-1"
+                                            className="leading-snug text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5 pr-1"
                                             title={recipientText}
                                         >
                                             {recipientText}
@@ -56,9 +56,9 @@ export default function RecentIssuance({ issuances = [], className = '' }: Recen
                                     </div>
                                     <div className="text-right shrink-0">
                                         <span className="text-sm font-semibold tabular-nums text-amber-800 dark:text-amber-400 block">
-                                            {iss.total_items.toLocaleString('en-PH')} items
+                                            {iss.total_items.toLocaleString('en-PH')} {iss.unit || 'units'}
                                         </span>
-                                        <span className="text-sm text-slate-500 dark:text-slate-400 font-medium block mt-0.5">
+                                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block mt-0.5">
                                             {iss.issued_at}
                                         </span>
                                     </div>

@@ -35,17 +35,17 @@ export default function ComplianceStatusCard({ summary, className = '' }: Compli
                     {latestReport ? (
                         <div>
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-semibold normal-case tracking-normal text-slate-500 dark:text-slate-400">
+                                <span className="text-xs font-semibold normal-case tracking-normal text-slate-500 dark:text-slate-400">
                                     Latest Filing
                                 </span>
-                                <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                                     {latestReport.date}
                                 </span>
                             </div>
-                            <h4 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate mt-1">
+                            <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate mt-1">
                                 {latestReport.title}
                             </h4>
-                            <p className="leading-relaxed text-sm text-slate-500 dark:text-slate-400 truncate mt-1">
+                            <p className="leading-snug text-xs text-slate-500 dark:text-slate-400 truncate mt-1">
                                 Ref: <span className="tabular-nums text-slate-700 dark:text-slate-300">{latestReport.reference}</span>
                                 {latestReport.created_by && ` • ${latestReport.created_by}`}
                             </p>
@@ -58,7 +58,7 @@ export default function ComplianceStatusCard({ summary, className = '' }: Compli
                 </div>
 
                 {/* Subtle description */}
-                <p className="leading-relaxed text-sm text-slate-500 dark:text-slate-400 mt-2 truncate">
+                <p className="leading-relaxed text-xs text-slate-500 dark:text-slate-400 mt-2 truncate">
                     {reportsCount > 0 ? `${reportsCount} periodic inspection filings submitted.` : 'Awaiting scheduled monthly audit report.'}
                 </p>
             </div>

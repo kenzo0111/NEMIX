@@ -21,11 +21,11 @@ export default function SystemSummary({
     const availableItems = summary?.available_items ?? stats?.activeInventoryItems ?? 0;
     const issuedMtd = summary?.issued_this_month ?? stats?.itemsIssuedMtd ?? 0;
     const criticalCount = criticalStockCount ?? summary?.critical_stock ?? stats?.criticalAlerts ?? 0;
-    const unserviceable = summary?.unserviceable ?? stats?.unserviceable ?? 0;
+    const unserviceable = summary?.out_of_stock ?? summary?.unserviceable ?? stats?.unserviceable ?? 0;
 
     return (
         <section aria-label="Immediate Operational Status" className="w-full">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
                 {/* 1. Critical Stock - Highest Alert Priority */}
                 <Link
                     href={inventoryHref}
@@ -40,11 +40,11 @@ export default function SystemSummary({
                                 <AlertTriangle className="w-3.5 h-3.5" />
                             </div>
                         </div>
-                        <div className="text-xl sm:text-2xl font-semibold tabular-nums text-red-950 dark:text-red-200 tabular-nums">
+                        <div className="text-xl sm:text-2xl font-semibold tabular-nums text-red-950 dark:text-red-200">
                             {criticalCount.toLocaleString('en-PH')}
                         </div>
                     </div>
-                    <div className="mt-2 pt-1.5 border-t border-red-200/60 dark:border-red-800/60 flex items-center justify-between text-sm text-red-900 dark:text-red-300 font-medium">
+                    <div className="mt-2 pt-1.5 border-t border-red-200/60 dark:border-red-800/60 flex items-center justify-between text-xs text-red-900 dark:text-red-300 font-medium">
                         <span className="truncate">
                             {criticalCount === 1 ? '1 item needs reorder' : `${criticalCount} items need reorder`}
                         </span>
@@ -70,8 +70,9 @@ export default function SystemSummary({
                             {formattedVal}
                         </div>
                     </div>
-                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400 font-medium truncate">
-                        Total on-hand valuation
+                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        <span className="truncate">Total on-hand valuation</span>
+                        <ArrowRight className="w-3 h-3 shrink-0 opacity-0 group-hover:opacity-70 group-hover:translate-x-0.5 transition-all" />
                     </div>
                 </Link>
 
@@ -89,12 +90,13 @@ export default function SystemSummary({
                                 <Package className="w-3.5 h-3.5" />
                             </div>
                         </div>
-                        <div className="text-xl sm:text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100 tabular-nums">
+                        <div className="text-xl sm:text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                             {availableItems.toLocaleString('en-PH')}
                         </div>
                     </div>
-                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400 font-medium truncate">
-                        Active stock lines
+                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        <span className="truncate">Active stock lines</span>
+                        <ArrowRight className="w-3 h-3 shrink-0 opacity-0 group-hover:opacity-70 group-hover:translate-x-0.5 transition-all" />
                     </div>
                 </Link>
 
@@ -112,12 +114,13 @@ export default function SystemSummary({
                                 <TrendingUp className="w-3.5 h-3.5" />
                             </div>
                         </div>
-                        <div className="text-xl sm:text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100 tabular-nums">
+                        <div className="text-xl sm:text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                             {issuedMtd.toLocaleString('en-PH')}
                         </div>
                     </div>
-                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400 font-medium truncate">
-                        {isCoordinator ? 'Issued within your Delivery Unit MTD' : 'Disbursed via RIS MTD'}
+                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        <span className="truncate">{isCoordinator ? 'Issued within your Delivery Unit MTD' : 'Disbursed via RIS MTD'}</span>
+                        <ArrowRight className="w-3 h-3 shrink-0 opacity-0 group-hover:opacity-70 group-hover:translate-x-0.5 transition-all" />
                     </div>
                 </Link>
 
@@ -129,18 +132,19 @@ export default function SystemSummary({
                     <div>
                         <div className="flex items-center justify-between gap-1.5 mb-1.5">
                             <span className="text-sm font-semibold normal-case tracking-normal text-slate-600 dark:text-slate-400 truncate">
-                                {isCoordinator ? 'Out of Stock' : 'Unserviceable'}
+                                Out of Stock
                             </span>
                             <div className="p-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 group-hover:text-red-900 dark:group-hover:text-amber-300 transition-colors shrink-0">
                                 <ShieldAlert className="w-3.5 h-3.5" />
                             </div>
                         </div>
-                        <div className="text-xl sm:text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100 tabular-nums">
+                        <div className="text-xl sm:text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                             {unserviceable.toLocaleString('en-PH')}
                         </div>
                     </div>
-                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400 font-medium truncate">
-                        {isCoordinator ? 'Request replenishment from Supply Office' : 'Awaiting for Replenishment Item'}
+                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        <span className="truncate">{isCoordinator ? 'Request replenishment from Supply Office' : 'Awaiting replenishment'}</span>
+                        <ArrowRight className="w-3 h-3 shrink-0 opacity-0 group-hover:opacity-70 group-hover:translate-x-0.5 transition-all" />
                     </div>
                 </Link>
             </div>

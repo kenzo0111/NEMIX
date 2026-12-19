@@ -35,6 +35,11 @@ export default function CriticalStockOverview({ items = [], className = '' }: Cr
                             Stock Requiring Attention
                         </h3>
                     </div>
+                    {items.length > 0 && (
+                        <span className="text-xs tabular-nums font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded shrink-0">
+                            Showing top {items.length}
+                        </span>
+                    )}
                 </div>
 
                 {/* Compact List / Table */}
@@ -63,7 +68,7 @@ export default function CriticalStockOverview({ items = [], className = '' }: Cr
                                                 <div className="font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[220px] sm:max-w-[360px]">
                                                     {item.name}
                                                 </div>
-                                                <div className="text-sm text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                                                <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                                                     {item.sku}
                                                 </div>
                                             </td>

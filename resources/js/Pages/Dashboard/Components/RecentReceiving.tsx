@@ -34,12 +34,12 @@ export default function RecentReceiving({ receivings = [], className = '' }: Rec
                 ) : (
                     <div className="divide-y divide-slate-100 dark:divide-slate-800">
                         {receivings.slice(0, 4).map((rec) => (
-                            <div key={rec.id} className="py-2 flex items-center justify-between gap-3 group">
+                            <div key={rec.id} className="py-2 flex items-center justify-between gap-3">
                                 <div className="min-w-0 flex-1">
-                                    <h4 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-red-900 dark:group-hover:text-red-400 transition-colors">
+                                    <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                                         {rec.item_name}
                                     </h4>
-                                    <p className="leading-relaxed text-sm text-slate-500 dark:text-slate-400 truncate mt-1">
+                                    <p className="leading-snug text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                         {rec.supplier}
                                     </p>
                                 </div>
@@ -47,7 +47,7 @@ export default function RecentReceiving({ receivings = [], className = '' }: Rec
                                     <span className="text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 block">
                                         +{rec.quantity.toLocaleString('en-PH')} {rec.unit}
                                     </span>
-                                    <span className="text-sm text-slate-500 dark:text-slate-400 font-medium block mt-0.5">
+                                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block mt-0.5">
                                         {rec.received_at}
                                     </span>
                                 </div>

@@ -109,6 +109,15 @@ class DashboardController
         $startDate = $validated['start_date'] ?? null;
         $endDate = $validated['end_date'] ?? null;
 
+        if ($startDate && $endDate) {
+            $spanDays = \Carbon\Carbon::parse($startDate)->diffInDays(\Carbon\Carbon::parse($endDate));
+            if ($spanDays > 1826) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'end_date' => 'Custom date range cannot exceed 5 years.',
+                ]);
+            }
+        }
+
         if ($request->user()->usesCoordinatorInventory()) {
             return Inertia::render('Dashboard', app(\App\Services\CoordinatorInventoryService::class)
                 ->dashboard($request->user(), $chartFilter, $startDate, $endDate));
@@ -140,7 +149,8 @@ class DashboardController
             'recentIssuance' => $recentIssuance,
             'criticalStock' => $criticalStock,
             'rfidSummary' => $rfidSummary,
-            'showRfidAlert' => $request->user()->hasAnyRole(['System Admin', 'System Administrator', 'Property Staff']),
+            'showRfidAlert' => ! $request->user()->usesCoordinatorInventory()
+                && $request->user()->hasAnyRole(['System Admin', 'System Administrator', 'Property Staff', 'Inventory Staff', 'SPMO Personnel']),
             'supplierSummary' => $supplierSummary,
             'complianceSummary' => $complianceSummary,
             'recentActivity' => $recentActivity,
