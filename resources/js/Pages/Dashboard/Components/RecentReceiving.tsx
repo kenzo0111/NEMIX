@@ -12,17 +12,19 @@ interface RecentReceivingProps {
 export default function RecentReceiving({ receivings = [], className = '' }: RecentReceivingProps) {
     const { receivingHref } = useDashboardScope();
     return (
-        <div className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm flex flex-col justify-between h-full min-w-0 ${className}`}>
+        <div
+            className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm flex flex-col justify-between h-full min-w-0 ${className}`}
+        >
             <div>
                 {/* Card Header */}
                 <div className="flex items-center justify-between gap-2 pb-2.5 mb-2 border-b border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-2 min-w-0">
                         <div className="p-1 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 shrink-0">
-                            <ArrowDownLeft className="w-3.5 h-3.5" />
+                            <ArrowDownLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         </div>
-                        <h3 className="break-words text-lg font-semibold normal-case tracking-normal text-slate-900 dark:text-slate-100">
+                        <h2 className="break-words text-lg font-semibold normal-case tracking-normal text-slate-900 dark:text-slate-100">
                             Recent Receiving
-                        </h3>
+                        </h2>
                     </div>
                 </div>
 
@@ -36,10 +38,16 @@ export default function RecentReceiving({ receivings = [], className = '' }: Rec
                         {receivings.slice(0, 4).map((rec) => (
                             <div key={rec.id} className="py-2 flex items-center justify-between gap-3">
                                 <div className="min-w-0 flex-1">
-                                    <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                    <h3
+                                        className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate"
+                                        title={rec.item_name}
+                                    >
                                         {rec.item_name}
-                                    </h4>
-                                    <p className="leading-snug text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                    </h3>
+                                    <p
+                                        className="leading-snug text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5"
+                                        title={rec.supplier}
+                                    >
                                         {rec.supplier}
                                     </p>
                                 </div>
@@ -58,13 +66,13 @@ export default function RecentReceiving({ receivings = [], className = '' }: Rec
             </div>
 
             {/* Standardized Secondary Action */}
-            <div className="pt-2 mt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <div className="pt-1.5 mt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
                 <Link
                     href={receivingHref}
-                    className="text-sm font-medium text-red-950 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 transition-colors inline-flex items-center gap-1"
+                    className="inline-flex min-h-10 items-center gap-1 rounded px-1 text-sm font-medium text-red-950 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-800 dark:focus-visible:ring-red-400 transition-colors"
                 >
                     <span>View Ledger</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
             </div>
         </div>

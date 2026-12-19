@@ -133,6 +133,14 @@ class DashboardController
         $supplierSummary = $this->dashboardService->getSupplierSummary();
         $complianceSummary = $this->dashboardService->getComplianceSummary();
         $recentActivity = $this->dashboardService->getRecentActivity($request->user(), 8);
+        $requestSummary = [];
+        if (class_exists(\Modules\Inventory\Models\SupplyRequest::class)) {
+            $requestSummary = \Modules\Inventory\Models\SupplyRequest::query()
+                ->selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->all();
+        }
 
         $roles = class_exists(\Spatie\Permission\Models\Role::class)
             ? \Spatie\Permission\Models\Role::pluck('name')
@@ -154,6 +162,7 @@ class DashboardController
             'supplierSummary' => $supplierSummary,
             'complianceSummary' => $complianceSummary,
             'recentActivity' => $recentActivity,
+            'requestSummary' => $requestSummary,
 
             // Legacy keys preserved for backward-compatibility with existing tests & consumers
             'stats' => $summaryData['stats'],

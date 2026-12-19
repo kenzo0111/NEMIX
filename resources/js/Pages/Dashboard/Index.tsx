@@ -1,9 +1,11 @@
 import PageHeader from '@/Components/PageHeader';
 import DashboardContent from '@/Layouts/DashboardContent';
 import React from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { getSidebarModules } from '@/utils/sidebarConfig';
+import { actionLinkProps } from '@/Components/ui/button';
+import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
 import { DashboardPageProps } from './types';
 
 import OperationalAlertStrip from './Components/OperationalAlertStrip';
@@ -53,11 +55,20 @@ export default function DashboardIndex({
     const criticalCount = summary?.critical_stock ?? stats?.criticalAlerts ?? activeCriticalStock.length;
     const untaggedRfid = rfidSummary?.untagged ?? 0;
     const pendingSuppliers = supplierSummary?.pending ?? 0;
+    const pendingRequests =
+        (requestSummary.Pending ?? 0) +
+        (requestSummary['Pending Verification'] ?? 0) +
+        (requestSummary['Under Review'] ?? 0) +
+        (requestSummary.Approved ?? 0) +
+        (requestSummary['Ready for Pickup'] ?? 0);
+
     const isInventoryStaff = [auth.user.role, ...(auth.user.roles || [])]
         .filter((role): role is string => typeof role === 'string')
         .some((role) => ['inventory staff', 'spmo personnel'].includes(role.trim().toLowerCase()));
 
     const caps = auth.capabilities;
+    const canReceiveInventory = caps ? Boolean(caps.inventory?.receiving) : true;
+    const canIssueInventory = caps ? Boolean(caps.inventory?.issuance) : true;
     const canViewRfid = caps ? Boolean(caps.rfid?.view) : true;
     const canViewSuppliers = caps ? Boolean(caps.suppliers?.view) : true;
     const canViewReports = caps ? Boolean(caps.compliance?.reports) : true;
@@ -65,11 +76,30 @@ export default function DashboardIndex({
     const canViewAuditTrails = caps ? Boolean(caps.audit?.transactions) : true;
     const hasTier3Cards = canViewRfid || canViewSuppliers || canViewReports;
 
+    const overviewTitle = isInventoryStaff ? 'Inventory Overview' : 'Supply Overview';
+    const pageTitle = isCoordinator ? 'Dashboard' : overviewTitle;
+
+    const headerActions =
+        canReceiveInventory || canIssueInventory ? (
+            <>
+                {canReceiveInventory && (
+                    <Link {...actionLinkProps('secondary', 'sm')} href={route('inventory.receiving')}>
+                        <ArrowDownToLine className="w-4 h-4" aria-hidden="true" />
+                        <span>Record Receiving</span>
+                    </Link>
+                )}
+                {canIssueInventory && (
+                    <Link {...actionLinkProps('primary', 'sm')} href={route('inventory.issuance')}>
+                        <ArrowUpFromLine className="w-4 h-4" aria-hidden="true" />
+                        <span>Process Issuance</span>
+                    </Link>
+                )}
+            </>
+        ) : undefined;
+
     return (
         <>
-            <Head title="Dashboard" />
-
-
+            <Head title={pageTitle} />
 
             <DashboardLayout modules={modules} user={auth.user}>
                 {isCoordinator ? (
@@ -91,11 +121,19 @@ export default function DashboardIndex({
                     <>
                         {/* Dashboard Main Canvas with Clear 4-Tier Hierarchy */}
                         <DashboardContent>
-                            <PageHeader embedded title={isInventoryStaff ? "Inventory Overview" : "Supply Overview"} description="Monitor stock levels, receiving, issuance, and supply activity across the system." />
-                            {/* Operational Alert Banner (e.g. Missing RFIDs / Supplier accreditation notices) */}
+                            <PageHeader
+                                embedded
+                                title={overviewTitle}
+                                description="Monitor stock levels, receiving, issuance, and supply activity across the system."
+                                actions={headerActions}
+                            />
+
+                            {/* Operational Alert Banner (Pending Requests / Supplier Notices / Optional RFID) */}
                             <OperationalAlertStrip
+                                showRequestAlert={canIssueInventory}
                                 showRfidAlert={showRfidAlert && canViewRfid}
                                 showSupplierAlert={canViewSuppliers}
+                                pendingRequestCount={pendingRequests}
                                 untaggedRfidCount={untaggedRfid}
                                 pendingSupplierCount={pendingSuppliers}
                             />
@@ -143,7 +181,15 @@ export default function DashboardIndex({
                             {/* ========================================================================= */}
                             {hasTier3Cards && (
                                 <section aria-label="Administrative Status">
-                                    <div className={`grid grid-cols-1 gap-4 items-stretch ${[canViewRfid, canViewSuppliers, canViewReports].filter(Boolean).length === 3 ? 'md:grid-cols-3' : [canViewRfid, canViewSuppliers, canViewReports].filter(Boolean).length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-1'}`}>
+                                    <div
+                                        className={`grid grid-cols-1 gap-4 items-stretch ${
+                                            [canViewRfid, canViewSuppliers, canViewReports].filter(Boolean).length === 3
+                                                ? 'md:grid-cols-3'
+                                                : [canViewRfid, canViewSuppliers, canViewReports].filter(Boolean).length === 2
+                                                  ? 'md:grid-cols-2'
+                                                  : 'md:grid-cols-1'
+                                        }`}
+                                    >
                                         {canViewRfid && <RfidOverview rfidSummary={rfidSummary} />}
                                         {canViewSuppliers && <SupplierStatusCard summary={supplierSummary} />}
                                         {canViewReports && <ComplianceStatusCard summary={complianceSummary} />}

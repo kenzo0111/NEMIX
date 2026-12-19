@@ -48,11 +48,11 @@ export default function RecentSystemActivity({
                 <div className="flex items-center justify-between gap-2 pb-2.5 mb-1.5 border-b border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-2 min-w-0">
                         <div className="p-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
-                            <History className="w-3.5 h-3.5" />
+                            <History className="w-3.5 h-3.5" aria-hidden="true" />
                         </div>
-                        <h3 className="break-words text-lg font-semibold normal-case tracking-normal text-slate-900 dark:text-slate-100">
+                        <h2 className="break-words text-lg font-semibold normal-case tracking-normal text-slate-900 dark:text-slate-100">
                             {isCoordinator ? 'Recent unit activity' : 'Recent System Activity'}
-                        </h3>
+                        </h2>
                     </div>
                 </div>
 
@@ -141,13 +141,13 @@ export default function RecentSystemActivity({
 
             {/* Standardized Secondary Action */}
             {(isCoordinator || canViewAllActivity) && (
-                <div className="pt-2 mt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                <div className="pt-1.5 mt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
                     <Link
                         href={isCoordinator ? route('coordinator.inventory.index', { tab: 'history' }) : route('audit-logs.transaction-trails')}
-                        className="text-sm font-medium text-red-950 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 transition-colors inline-flex items-center gap-1 shrink-0"
+                        className="inline-flex min-h-10 items-center gap-1 rounded px-1 text-sm font-medium text-red-950 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-800 dark:focus-visible:ring-red-400 transition-colors shrink-0"
                     >
                         <span>View All Activity</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </Link>
                 </div>
             )}
