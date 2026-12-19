@@ -16,6 +16,7 @@ import SelectedItemSummary from './Components/SelectedItemSummary';
 import RFIDScannerWorkspace from './Components/RFIDScannerWorkspace';
 import RFIDRecordsTable from './Components/RFIDRecordsTable';
 import UnassignRFIDModal from './Components/UnassignRFIDModal';
+import OptionalRFIDModal from './Components/OptionalRFIDModal';
 
 import {
     Package,
@@ -66,6 +67,7 @@ export default function Index({
     const { can } = useAuthorization();
     const [isReplacingTag, setIsReplacingTag] = useState(false);
     const [showUnassignModal, setShowUnassignModal] = useState(false);
+    const [showOptionalModal, setShowOptionalModal] = useState(true);
     const [isCompletionDismissed, setIsCompletionDismissed] = useState(false);
     const [selectedDeviceUuid, setSelectedDeviceUuid] = useState(rfidDevices[0]?.device_uuid || '');
 
@@ -354,6 +356,17 @@ export default function Index({
                     />
                 </DashboardContent>
             </DashboardLayout>
+
+            {/* Optional Page Notice Modal */}
+            <OptionalRFIDModal
+                show={showOptionalModal}
+                canGoToReceiving={can('inventory.receiving')}
+                onGoToReceiving={() => {
+                    setShowOptionalModal(false);
+                    router.visit(route('inventory.receiving'));
+                }}
+                onClose={() => setShowOptionalModal(false)}
+            />
 
             {/* Unassign RFID Confirmation Modal */}
             <UnassignRFIDModal

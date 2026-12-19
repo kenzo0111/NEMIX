@@ -83,6 +83,7 @@ export const ReceivingToolbar: React.FC<ReceivingToolbarProps> = ({
                 {can('inventory.receiving.store') && <Button variant="secondary"
                     type="button"
                     onClick={onScanRfid}
+                    title="Optional: hardware-assisted automated receiving using pre-provisioned RFID tags."
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2"
                 >
                     <QrCode className="w-4 h-4 text-red-950 dark:text-red-400 shrink-0" aria-hidden="true" />
